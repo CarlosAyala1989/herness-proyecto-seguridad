@@ -167,19 +167,33 @@ preparar el inventario y administrar usuarios.
 
 ## Comandos disponibles
 
+Envía los comandos de selección, procesos, servicios, aplicaciones,
+despliegues y cambios de cuentas sin argumentos para elegir con botones.
+Las listas largas tienen páginas. Los cambios sobre los destinos elegidos
+requieren la confirmación habitual. Para un despliegue nuevo se introducen
+la versión y la ruta después de elegir la aplicación.
+
 | Comando | Función |
 | --- | --- |
 | `/inicio` | Comprueba el acceso y muestra la ayuda. |
 | `/ayuda` | Muestra las operaciones disponibles. |
+| `/limpiar` | Borra hasta 100 mensajes recientes que Telegram permita eliminar en el chat privado. |
 | `/tutorial` | Envía la guía completa como documento Markdown adjunto. |
-| `/ia` | Selecciona modelo/esfuerzo y ejecuta Codex CLI en el anfitrión. |
+| `/ia` | Selecciona Codex, Antigravity o Kiro, modelo y esfuerzo compatible. |
 | `/servidores` | Lista los servidores activos con botones de selección. |
+| `/registrar_servidor` | Añade una VPS Linux con su contraseña SSH. |
 | `/grupos` | Lista los grupos con botones de selección. |
 | `/seleccionar <id>` | Selecciona un servidor mediante un entero validado. |
 | `/seleccionar_grupo <id>` | Selecciona dinámicamente los miembros de un grupo. |
 | `/seleccionar_todos` | Selecciona todos los servidores activos autorizados. |
 | `/seleccion` | Vuelve a validar y muestra la selección actual. |
 | `/diagnostico` | Muestra disponibilidad, CPU, RAM, disco, actividad, sistema y versión. |
+| `/capacidad` | CPU, RAM total/disponible y capacidad de discos/volúmenes. |
+| `/procesos [limite]` | Lista procesos por RAM e identidad de inicio. |
+| `/detener_proceso <pid> <identidad_inicio> [forzar]` | Termina el proceso exacto con confirmación. |
+| `/puertos`, `/servicios_fallidos`, `/eventos` | Diagnóstico ampliado del servidor seleccionado. |
+| `/alertas [activa\|recuperada\|todas]` | Consulta alertas recientes del inventario. |
+| `/monitoreo [cpu ram disco [servicios...]]` | Lista políticas o reemplaza la del servidor seleccionado. |
 | `/servicio <nombre>` | Consulta el estado exacto de un servicio. |
 | `/iniciar_servicio <nombre>` | Solicita confirmación antes de iniciar un servicio. |
 | `/detener_servicio <nombre>` | Solicita confirmación antes de detener un servicio. |
@@ -214,7 +228,7 @@ instalación y puede consultarse también en
 [`tutorial_telegram.md`](../aplicacion/interfaces/telegram/recursos/tutorial_telegram.md).
 
 La función opcional `/ia` ejecuta instrucciones libres mediante el CLI instalado,
-sin sandbox ni aprobaciones de Codex. Solo está disponible para el propietario
+con autorización automática de herramientas según el CLI. Solo está disponible para el propietario
 con rol administrador, sobre la máquina del bot y con los permisos de la cuenta
 local. Sus requisitos y controles están en [`codex_local.md`](codex_local.md).
 
@@ -314,3 +328,5 @@ prueban automáticamente con actualizaciones y transportes simulados. Como aún
 no se dispone de un token real de laboratorio, no se afirma una conversación
 real con Telegram. La prueba externa queda lista para ejecutarse siguiendo
 esta guía cuando el usuario aporte el token y vincule su identidad.
+
+El CLI JSON y la integración con los agentes se describen en [herramientas de IA](herramientas_ia.md).

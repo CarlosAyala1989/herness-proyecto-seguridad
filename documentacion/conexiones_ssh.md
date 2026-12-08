@@ -60,6 +60,60 @@ agrega automáticamente una clave desconocida.
 
 ## Credenciales de usuario
 
+### Registrar desde Telegram o Slack
+
+En el chat privado, envía el nombre, host, puerto y usuario de la VPS Linux.
+
+```text
+/registrar_servidor VPS1 192.0.2.10 22 operador
+/hermes registrar_servidor VPS1 192.0.2.10 22 operador
+```
+
+Si Hermes conoce la clave del host, pide la contraseña enseguida. En una
+primera conexión, compara la huella mostrada con la de la consola de la VPS
+y confirma. Responde al aviso en Telegram. En Slack, usa
+`/hermes clave_servidor <contraseña>` en el mismo mensaje directo.
+
+La contraseña pasa por el canal de mensajería. Hermes intenta borrar el
+mensaje que la contiene en Telegram y usa la contraseña únicamente para
+autorizar una clave SSH dedicada. La cuenta Linux debe aceptar autenticación
+por contraseña y escribir en su propio `~/.ssh/authorized_keys`.
+
+El canal exige `gestionar_inventario` y `comprobar_conexion`. Hermes verifica
+la conexión por clave antes de guardar el servidor y devuelve su ID.
+
+Para Windows Server o una clave ya preparada, el formato con referencia
+SSH sigue disponible. Indica `linux` o `windows_server`, la referencia y la
+huella después del usuario.
+
+```text
+/registrar_servidor VPS1 192.0.2.10 22 operador linux archivo:vps1 SHA256:HUELLA_VERIFICADA
+/hermes registrar_servidor VPS1 192.0.2.10 22 operador linux archivo:vps1 SHA256:HUELLA_VERIFICADA
+```
+
+### Registrar desde la terminal
+
+Ejecuta `.venv/bin/python -m aplicacion.comandos.registrar_servidor` desde la
+carpeta de Hermes con el usuario que ejecuta los servicios. El asistente pide
+los datos del destino, su huella SHA-256 comprobada por consola y las
+credenciales del administrador de Hermes.
+
+- **Clave preparada.** Coloca la clave privada en el directorio de
+  credenciales de Hermes y autoriza su clave pública en el servidor. Introduce
+  una ruta relativa, como `linux/vps1`.
+- **Contraseña de alta para Linux.** Si la cuenta acepta autenticación por
+  contraseña, el asistente la pide de forma oculta después de verificar la
+  huella. Genera una clave Ed25519 dedicada y añade su parte pública a
+  `~/.ssh/authorized_keys` con la opción `restrict`. Requiere `flock` en el
+  destino. La contraseña se usa solo durante el alta. Para conexiones normales
+  Hermes autentica con la clave.
+
+El asistente conserva la clave de host verificada, comprueba el acceso por
+clave y valida la plataforma antes de registrar el equipo con auditoría.
+En Telegram, abre `/servidores`. En Slack, abre `/hermes servidores`.
+Los permisos del usuario SSH determinan qué operaciones puede ejecutar la
+cuenta en cada destino. [Permisos de servicios](servicios.md)
+
 ### Agente SSH
 
 Carga una clave autorizada en el servidor antes de iniciar Hermes:

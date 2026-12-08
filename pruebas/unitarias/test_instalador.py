@@ -384,8 +384,12 @@ def ejecutar_instalador(raiz, entorno):
             os.close(esclavo)
 
 
-def test_bash_instala_servicios_y_puede_repetirse(instalacion_simulada):
+@pytest.mark.parametrize(
+    ("distribucion", "version"), [("ubuntu", "24.04"), ("debian", "12"), ("debian", "13")]
+)
+def test_bash_instala_servicios_y_puede_repetirse(instalacion_simulada, distribucion, version):
     raiz, entorno = instalacion_simulada
+    (raiz / "os-release").write_text(f'ID={distribucion}\nVERSION_ID="{version}"\n')
     for _ in range(2):
         codigo, salida, registro = ejecutar_instalador(raiz, entorno)
         assert codigo == 0, salida
@@ -399,6 +403,9 @@ def test_bash_instala_servicios_y_puede_repetirse(instalacion_simulada):
         assert f"User={getuser()}" in unidad
         assert "--reload" not in unidad
         assert (raiz / ".env").read_text() == "configuracion que se conserva\n"
+        assert (
+            "apt-get install -y ca-certificates curl python3.12 python3.12-venv" in registro
+        ) == (distribucion == "ubuntu")
 
 
 @pytest.mark.parametrize("fallo", ["base", "migracion", "salud", "servicio"])

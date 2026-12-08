@@ -23,7 +23,7 @@ Para utilizar el bot deben cumplirse estas condiciones:
 Solo el propietario puede utilizar los comandos. El nombre visible, el
 `@usuario` y conocer el enlace del bot no conceden permisos. Si aún no estás
 autorizado, `/inicio` muestra una denegación y tu ID para registrarlo desde la
-terminal del servidor. No envíes el token del bot ni contraseñas al chat.
+terminal del servidor. Mantén el token del bot en la configuración local.
 
 Ser administrador de Hermes no convierte a la cuenta SSH en administrador del
 sistema operativo. Leer recursos suele funcionar con una cuenta normal;
@@ -44,9 +44,9 @@ en la máquina de destino. El bot no solicita la contraseña de `sudo`.
   de laboratorio: deben existir o prepararse cuando corresponda.
 
 Los comandos administrativos ordinarios pertenecen a un catálogo cerrado.
-La función opcional `/ia`, descrita abajo, permite que Codex ejecute instrucciones
+La función opcional `/ia`, descrita abajo, permite que el CLI de IA elegido ejecute instrucciones
 libres en la máquina que aloja el bot. Cuando ese modo está activo, los mensajes
-de texto se envían a Codex; usa `/ia salir` para dejar de hacerlo.
+de texto se envían al CLI de IA elegido; usa `/ia salir` para dejar de hacerlo.
 
 ## 3. Primera sesión: consultar tu equipo
 
@@ -120,6 +120,14 @@ Si necesitas el procedimiento completo de una operación, descarga esta guía
 mediante `/tutorial`. Que un comando figure en la ayuda no significa que la
 máquina de destino tenga preparados todos sus permisos o servicios.
 
+### /limpiar
+
+Envía `/limpiar` sin argumentos en el chat privado del bot. El comando borra
+hasta 100 mensajes recientes, incluido el propio comando, si Telegram
+permite eliminarlos. Telegram limita el borrado a mensajes de menos de 48
+horas y aplica excepciones según el tipo de mensaje.
+[Reglas de borrado de Telegram](https://core.telegram.org/bots/api#deletemessage)
+
 ### /tutorial
 
 **Sintaxis:** `/tutorial`
@@ -142,22 +150,26 @@ vuelve a solicitarlo para obtener la versión incluida con ese código.
 **Sintaxis:** `/ia`, `/ia <instrucción>`, `/ia modelos`, `/ia estado`,
 `/ia detener` y `/ia salir`.
 
-Utiliza el Codex CLI instalado y autenticado en la máquina donde corre Hermes.
-Solo el propietario con rol administrador puede usarlo y la opción debe estar
-habilitada en la configuración local. No requiere una nueva API key cuando el
-CLI ya tiene una sesión de ChatGPT válida.
+Utiliza Codex CLI, Antigravity CLI (`agy`) o Kiro CLI, instalados y autenticados
+como la cuenta que ejecuta Hermes. Solo el propietario con rol administrador
+puede usarlo y la opción debe estar habilitada en la configuración local.
+Cada CLI conserva su propia sesión, modelos y cuota. Hermes abre automáticamente
+una sesión de herramientas para que opere por SSH sobre los equipos guardados;
+no tienes que volver a introducir sus contraseñas ni configurar un cliente HTTP.
 
-1. Envía `/ia` y pulsa un modelo del catálogo de tu Codex CLI.
-2. Elige uno de los esfuerzos que ese modelo admite.
-3. Envía tu instrucción con `/ia <texto>` o como mensaje normal.
-4. Recibe la respuesta en el chat; las respuestas largas llegan como
-   `respuesta_codex.md`.
+1. Envía `/ia` y elige **Codex CLI**, **Antigravity CLI** o **Kiro CLI**.
+2. Pulsa un modelo del catálogo de ese CLI.
+3. Elige un esfuerzo si el modelo lo admite. Codex anuncia sus niveles;
+   Antigravity agrupa sus variantes por esfuerzo; Kiro anuncia capacidades
+   por modelo y omite este paso para modelos sin esfuerzo configurable.
+4. Envía `/ia <texto>` o un mensaje normal. Las respuestas largas llegan como
+   `respuesta_codex.md`, `respuesta_antigravity.md` o `respuesta_kiro.md`.
 
 ```text
 /ia
 ```
 
-Tras elegir modelo y esfuerzo en los botones:
+Tras elegir CLI, modelo y, cuando corresponda, esfuerzo en los botones:
 
 ```text
 /ia Consulta la versión de Ubuntu y el espacio libre, sin modificar archivos.
@@ -166,28 +178,45 @@ Tras elegir modelo y esfuerzo en los botones:
 /ia salir
 ```
 
-Los ejemplos son mensajes separados. `/ia estado` muestra la selección de IA,
-el directorio y si hay una tarea en curso. `/ia modelos` abre otro selector.
+Los ejemplos son mensajes separados. `/ia estado` muestra el modelo, las
+herramientas disponibles y si hay una tarea en curso. `/ia modelos` abre otro selector.
 La selección se conserva en memoria hasta salir o reiniciar el bot. Cada
 instrucción ejecuta una tarea independiente, sin historial de conversación;
 incluye el contexto necesario en cada mensaje. Solo puede haber una tarea activa.
 
-Codex se ejecuta **sin sandbox ni aprobaciones de Codex**, con los permisos de
-la cuenta del servicio. Puede modificar archivos, ejecutar programas y usar la
-red; sus cambios no pasan por los botones de confirmación de Hermes. Este modo
-no concede root ni elimina la contraseña de `sudo`. Se ejecuta en la máquina
-del bot, independientemente de `/seleccionar`, los grupos o las raíces SFTP.
+Los CLI se ejecutan **con autorización automática de herramientas**. El agente
+prepara sus instrucciones en un espacio local temporal y las herramientas remotas
+usan la cuenta SSH registrada. Los cambios solicitados por IA no pasan por los
+botones de confirmación manual del chat: el agente declara la autorización dentro
+de la tarea y el backend vuelve a comprobar los permisos.
+
+La selección del chat orienta el destino; puedes pedir expresamente otro servidor
+por su nombre. Los scripts avanzados requieren `ejecutar_comandos_ssh` y usan los
+privilegios de la cuenta SSH guardada; una conexión registrada como root actúa
+como root. No están confinados a las raíces SFTP de los comandos de archivos.
 
 `/ia detener` termina el proceso y sus hijos; no deshace cambios completados ni
 revoca trabajos que se hayan desacoplado del proceso. El plazo predeterminado
 es de 30 minutos. `/ia salir` desactiva el envío de mensajes normales a IA, pero
 no detiene por sí solo una tarea activa. `/cancelar` pertenece a las confirmaciones
-de los comandos ordinarios y tampoco interrumpe Codex.
+de los comandos ordinarios y tampoco interrumpe la tarea de IA.
 
-Los textos enviados a Codex se procesan con el proveedor y la sesión configurados
-en ese CLI. Hermes audita inicio, final y selección de modelo/esfuerzo, sin
+Los textos se procesan con el proveedor y la sesión del CLI elegido. Hermes
+audita inicio, final y selección de CLI/modelo/esfuerzo, sin
 guardar instrucciones ni respuestas en MariaDB. Revisa autenticación, cuota,
-PATH de Node.js y servicio si no se puede consultar el catálogo o ejecutar una tarea.
+las rutas de los ejecutables y el servicio si no se puede consultar el catálogo
+o ejecutar una tarea. Kiro requiere ACP V3 y salida estructurada de tareas.
+
+El prompt común se carga automáticamente en cada CLI. Por ejemplo:
+
+```text
+/ia Revisa la capacidad y los servicios fallidos de VPS-M y VPS-G sin cambiar nada.
+```
+
+El agente identifica los nombres en el inventario, utiliza diagnósticos normalizados
+y dispone de scripts SSH para las operaciones avanzadas autorizadas. Su sesión de
+herramientas se revoca al terminar o detener la tarea. El prompt exige comprobar
+el resultado y no confundir el controlador local con los VPS.
 
 ## 5. Seleccionar qué equipos administras
 
@@ -198,6 +227,19 @@ de aplicaciones utilizan el ID de la aplicación y su servidor asociado.
 
 La selección conversacional se mantiene en memoria. Si el bot se reinicia,
 vuelve a seleccionarla. `/inicio` y `/ayuda` no sustituyen `/servidores`.
+
+### Elegir con botones
+
+Envía el comando sin argumentos para abrir su lista. Puedes usar
+`/seleccionar`, `/seleccionar_grupo`, `/proceso`, `/servicio`,
+`/estado_aplicacion`, `/desplegar` y `/revertir_despliegue`. Los comandos
+para cambiar servicios, cuentas y grupos locales también abren listas. Si no
+hay una sola VPS seleccionada, el bot te deja elegir una para esa operación.
+
+En `/desplegar`, elige la aplicación y responde al aviso con la versión y
+la ruta del artefacto. En `/revertir_despliegue`, elige la aplicación y el
+despliegue vigente. Las operaciones sensibles conservan el botón **Confirmar**.
+La sintaxis con argumentos sigue disponible para cada comando.
 
 ### /servidores
 
@@ -213,9 +255,24 @@ operaciones siguientes; consultar la lista no ejecuta una modificación remota.
 
 Pulsa, por ejemplo, el botón `1 · ubuntu-local` si ese es el ID real mostrado.
 Después utiliza `/seleccion` para comprobar el destino. Si indica que no hay
-servidores activos, el inventario debe prepararse desde la administración local.
+servidores activos, prepara la credencial SSH y añade un servidor al inventario.
 El listado mostrado tiene un límite configurable; no equivale a un máximo fijo
 de equipos que puedan registrarse en Hermes.
+
+### /registrar_servidor
+
+Añade una VPS Linux desde el chat privado con su nombre, host, puerto,
+usuario y contraseña SSH.
+
+```text
+/registrar_servidor VPS1 192.0.2.10 22 operador
+```
+
+Si es la primera conexión, comprueba la huella que muestra Hermes con la de la
+consola de la VPS y pulsa **Confiar y continuar**. Responde al aviso con la
+contraseña SSH. Hermes intenta borrar ese mensaje de Telegram y usa la
+contraseña únicamente para autorizar una clave dedicada. Al terminar, devuelve
+el ID para `/seleccionar <id>`.
 
 ### /grupos
 
@@ -344,6 +401,90 @@ ni el nombre del administrador local de Hermes.
 Úsalo después de cambiar la selección o registrar una máquina. La operación
 es de lectura. Si la cuenta remota es normal, las funciones que requieren
 privilegios seguirán sujetas a los permisos de esa cuenta.
+
+### /capacidad
+
+**Sintaxis:** `/capacidad`
+
+Consulta CPU (modelo y procesadores lógicos), arquitectura, RAM total y disponible,
+swap/paginación, capacidad total/usada/disponible por volumen y discos presentados
+al sistema. Se muestran unidades binarias (GiB, TiB); la API conserva bytes exactos.
+Los volúmenes y discos son vistas distintas del almacenamiento y no se suman.
+En una VPS o contenedor se informa lo visible para ese entorno, sin prometer acceso
+al hardware del anfitrión. Linux requiere Python 3.9+ para las operaciones ampliadas.
+
+### /procesos
+
+**Sintaxis:** `/procesos [limite]`
+
+Lista hasta 100 procesos (30 por defecto), ordenados por memoria residente. Incluye
+PID, nombre, RAM, CPU acumulada en segundos e identidad de inicio. La CPU acumulada
+no es porcentaje de carga instantánea. No muestra los argumentos del proceso.
+
+### /detener_proceso
+
+**Sintaxis:** `/detener_proceso <pid> <identidad_inicio> [forzar]`
+
+Copia el PID y la identidad de inicio que devuelve `/procesos`. Hermes verifica
+ambos antes de actuar; requiere el permiso `gestionar_procesos` y el botón de
+confirmación. Rechaza procesos críticos y la cadena de la propia sesión SSH.
+
+En Linux se envía SIGTERM; `forzar` envía SIGKILL. Se requiere soporte pidfd para
+señalar el proceso exacto. En Windows se intenta cerrar la ventana principal;
+un proceso sin cierre gradual exige `forzar`, que utiliza Stop-Process. Una señal
+enviada no garantiza que el proceso haya terminado: vuelve a consultar su estado.
+
+```text
+/procesos 50
+/detener_proceso 1234 IDENTIDAD_DEVUELTA_POR_PROCESOS
+```
+
+### /puertos
+
+**Sintaxis:** `/puertos [limite]`
+
+Consulta puertos TCP y UDP en escucha (máximo 100 registros). Usa `ss` en Linux
+y Get-NetTCPConnection/Get-NetUDPEndpoint en Windows; no escanea otros servidores.
+
+### /servicios_fallidos
+
+**Sintaxis:** `/servicios_fallidos [limite]`
+
+Lista unidades fallidas de systemd en Linux. En Windows lista servicios de inicio
+automático que están detenidos; esa condición requiere revisión y no demuestra
+por sí sola un fallo. No reinicia servicios automáticamente.
+
+### /eventos
+
+**Sintaxis:** `/eventos [limite]`
+
+Consulta eventos recientes del sistema (journalctl en Linux, registro System en
+Windows). Requiere `consultar_registros`; se acotan el número y tamaño de líneas.
+Los registros pueden contener información sensible o texto generado por terceros.
+
+### /alertas
+
+**Sintaxis:** `/alertas [activa|recuperada|todas]`
+
+Muestra hasta 50 alertas recientes de todo el inventario, activas por defecto.
+Requiere `consultar_monitoreo`. La selección de servidor no filtra este listado.
+Para consultar otras páginas utiliza el CLI o la API.
+
+### /monitoreo
+
+**Sintaxis:** `/monitoreo` o `/monitoreo <cpu> <ram> <disco> [servicios...]`
+
+Sin argumentos muestra hasta 50 políticas del inventario. Con argumentos guarda
+los umbrales porcentuales (0 a 100) y la lista completa de servicios críticos del
+único servidor seleccionado; sustituye su política anterior y la activa. Requiere
+`gestionar_monitoreo`. Las notificaciones necesitan el proceso `hermes-monitoreo`
+en ejecución y un destino suscrito activo; guardar una política no arranca ese proceso.
+
+```text
+/seleccionar 1
+/monitoreo 85 90 90 ssh.service
+/alertas
+```
 
 ### /proceso
 
@@ -872,7 +1013,7 @@ de un único bloque con los otros dos.
 | --- | --- |
 | Acceso denegado | ID del propietario en `.env`, vínculo activo, usuario Hermes activo y reinicio del proceso tras configurar el ID. |
 | Solo atiende conversaciones privadas | Abre el chat directo con tu bot; no uses un grupo de Telegram. |
-| No hay servidores activos | Registra y activa equipos en el inventario desde la administración local. |
+| No hay servidores activos | Añade un equipo con `/registrar_servidor` o desde la administración local. |
 | No hay selección | Selecciona un servidor, grupo o todos; vuelve a hacerlo si reiniciaste el bot. |
 | Uso correcto… | Respeta el número de argumentos, reemplaza los marcadores y envía un comando por mensaje. |
 | No tiene permiso | Revisa el rol Hermes y los permisos del sistema remoto; son controles separados. |
@@ -897,7 +1038,7 @@ reversión automática global de todos los cambios de servicios o usuarios.
 Los siguientes elementos necesitan preparación local o la API administrativa;
 este bot no ofrece comandos para crearlos automáticamente:
 
-- Inventario de servidores, grupos y sus asociaciones.
+- Preparación de las credenciales SSH y gestión de grupos y sus asociaciones.
 - Claves SSH, huellas de host y permisos del sistema operativo.
 - Raíces de archivos autorizadas y sus permisos de lectura/escritura.
 - Plantillas, aplicaciones administradas e historial de despliegues.

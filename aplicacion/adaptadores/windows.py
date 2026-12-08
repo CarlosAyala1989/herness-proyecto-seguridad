@@ -1,5 +1,6 @@
 """Detección y acciones controladas para Windows Server mediante PowerShell."""
 
+import json
 from base64 import b64encode
 
 from aplicacion.acciones.errores import ErrorEjecucionAccion, ErrorRespuestaAccionNoValida
@@ -7,13 +8,17 @@ from aplicacion.acciones.registro import (
     CodigoAccion,
     ParametrosAccion,
     ParametrosCambioGrupoUsuarioSistema,
+    ParametrosComandoSSH,
     ParametrosConsultaProceso,
     ParametrosCrearUsuarioSistema,
     ParametrosNombreUsuarioSistema,
     ParametrosServicio,
 )
 from aplicacion.adaptadores.acciones import AccionRemotaPreparada
+from aplicacion.adaptadores.comandos_ssh import interpretar_comando_ssh, preparar_comando_ssh
 from aplicacion.adaptadores.diagnostico import interpretar_diagnostico
+from aplicacion.adaptadores.operaciones import ACCIONES_OPERACION, interpretar_operacion
+from aplicacion.adaptadores.operaciones_windows import GUIONES_WINDOWS
 from aplicacion.adaptadores.servicios import (
     ACCIONES_SERVICIO,
     interpretar_resultado_servicio,
@@ -29,6 +34,23 @@ class AdaptadorWindows:
     """Invoca PowerShell explícitamente aunque OpenSSH use otro shell predeterminado."""
 
     sistema_operativo = SistemaOperativo.WINDOWS_SERVER
+    prefijo_consulta = "powershell.exe -NoLogo -NoProfile -NonInteractive -EncodedCommand "
+    comando_listar_procesos = prefijo_consulta + b64encode(
+        (
+            "Get-Process | Sort-Object Id | Select-Object -First 250 | "
+            "ForEach-Object { '{0} {1}' -f $_.Id, $_.ProcessName }"
+        ).encode("utf-16-le")
+    ).decode("ascii")
+    comando_listar_servicios = prefijo_consulta + b64encode(
+        "Get-Service | Sort-Object Name | Select-Object -First 250 -ExpandProperty Name".encode(
+            "utf-16-le"
+        )
+    ).decode("ascii")
+    comando_listar_grupos = prefijo_consulta + b64encode(
+        "Get-LocalGroup | Sort-Object Name | Select-Object -First 250 -ExpandProperty Name".encode(
+            "utf-16-le"
+        )
+    ).decode("ascii")
     comando_deteccion = (
         'powershell.exe -NoLogo -NoProfile -NonInteractive -Command "'
         "$ErrorActionPreference='Stop'; "
@@ -436,6 +458,17 @@ Write-Output "inicio_automatico=$inicio_automatico"
             'powershell.exe -NoLogo -NoProfile -NonInteractive -Command "'
             "$ErrorActionPreference='Stop'; "
         )
+        if codigo is CodigoAccion.EJECUTAR_COMANDO_SSH and isinstance(
+            parametros, ParametrosComandoSSH
+        ):
+            return preparar_comando_ssh(self.sistema_operativo, parametros)
+        if codigo in ACCIONES_OPERACION:
+            entrada = self._literal_powershell(json.dumps(parametros.model_dump()))
+            guion = "$ErrorActionPreference = 'Stop'\n[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n"
+            guion += f"$parametros = ConvertFrom-Json {entrada}\ntry {{\n" + GUIONES_WINDOWS[codigo]
+            guion += "\n} catch { if ($_.CategoryInfo.Category -eq 'PermissionDenied') {$datos=@{error='permiso_sistema_denegado'}} elseif ($_.Exception -is [System.Management.Automation.CommandNotFoundException]) {$datos=@{error='operacion_no_disponible'}} else {$datos=@{error='operacion_fallida'}} }\n"
+            guion += f"Write-Output 'HERMES_ACCION={codigo.value}'\n$datos | ConvertTo-Json -Depth 8 -Compress"
+            return self._envolver_guion(codigo, guion)
         if codigo is CodigoAccion.OBTENER_IDENTIDAD:
             cuerpo = (
                 "'HERMES_ACCION=obtener_identidad'; "
@@ -480,6 +513,10 @@ Write-Output "inicio_automatico=$inicio_automatico"
     ) -> dict[str, object]:
         """Normaliza la salida PowerShell con los mismos campos que Linux."""
 
+        if codigo is CodigoAccion.EJECUTAR_COMANDO_SSH:
+            return interpretar_comando_ssh(resultado)
+        if codigo in ACCIONES_OPERACION:
+            return interpretar_operacion(codigo, resultado)
         if codigo is CodigoAccion.OBTENER_DIAGNOSTICO:
             return interpretar_diagnostico(resultado)
         if codigo in ACCIONES_SERVICIO:

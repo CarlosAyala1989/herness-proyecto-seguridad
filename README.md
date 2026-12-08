@@ -32,9 +32,13 @@ Hermes 0.14.1 proporciona:
 - doble verificación de identidad mediante `known_hosts` y huella SHA-256;
 - tiempos de espera, mantenimiento de conexión y salida acotada;
 - detección normalizada mediante adaptadores Linux y Windows Server;
-- catálogo cerrado de acciones remotas administrativas;
-- modo opcional `/ia` con Codex CLI local, modelo/esfuerzo seleccionables y
-  ejecución libre sin sandbox, exclusiva del propietario administrador;
+- catálogo de acciones remotas administrativas con esquemas JSON para agentes;
+- capacidad de CPU/RAM/discos, procesos con identidad de inicio, puertos, servicios fallidos y eventos;
+- CLI `hermes` para IA y operadores, con permisos, confirmaciones y auditoría del backend;
+- sesiones automáticas de IA sobre los VPS guardados por SSH, prompt común y conexiones reutilizadas;
+- modo opcional `/ia` con Codex CLI, Antigravity CLI o Kiro CLI locales,
+  modelo/esfuerzo seleccionables según sus capacidades y
+  autorización automática de herramientas, exclusiva del propietario administrador;
 - autorización y validación específica por acción;
 - confirmación obligatoria para reinicios;
 - resultados normalizados y auditoría por servidor;
@@ -124,14 +128,14 @@ API de administración ni pretende validar Telegram, Slack o VMs reales.
 
 ## Requisitos locales
 
-- Ubuntu 24.04 o un sistema compatible.
+- Ubuntu 24.04, Debian 12 o Debian 13 con systemd para el instalador automático.
 - Python 3.12.
 - Docker con Docker Compose.
 - Git.
 
 ## Instalación automática
 
-En Ubuntu 24.04 con systemd, desde una terminal y con un usuario normal que
+En Ubuntu 24.04 o Debian 12/13 con systemd, desde una terminal y con un usuario normal que
 tenga acceso a `sudo`:
 
 ```bash
@@ -148,6 +152,24 @@ que la URL funcione.
 
 Si ya descargaste el repositorio, también puedes usar `bash instalar.sh` desde
 su carpeta: utiliza directamente esa copia, sin descargar otra.
+
+Para añadir un servidor desde la VPS donde corre Hermes, abre una terminal en
+el directorio de instalación y ejecuta:
+
+```bash
+.venv/bin/python -m aplicacion.comandos.registrar_servidor
+```
+
+El asistente pide la dirección, el usuario SSH y la huella verificada del
+servidor. Puedes usar una clave preparada o, en Linux, introducir la
+contraseña SSH de forma oculta para autorizar una clave dedicada. Hermes usa
+esa clave en las conexiones posteriores. Los equipos registrados aparecen en
+Telegram y Slack. Para registrar la VPS central, usa su OpenSSH en
+`127.0.0.1`. [Requisitos del registro SSH](documentacion/conexiones_ssh.md)
+
+También puedes dar de alta una VPS Linux con su contraseña SSH desde un chat
+privado. Usa `/registrar_servidor` en Telegram o `/hermes registrar_servidor`
+en Slack para ver la sintaxis. [Registro desde el chat](documentacion/conexiones_ssh.md#registrar-desde-telegram-o-slack)
 
 Cada usuario aporta su propio bot de Telegram y su aplicación Slack. Hermes y
 MariaDB se ejecutan en su servidor, sin un servidor central de Hermes. El
@@ -241,7 +263,17 @@ La activación y el uso del bot se explican en
 En el chat, `/tutorial` entrega un archivo Markdown con todos los comandos,
 ejemplos y requisitos. La guía completa está en
 [`tutorial_telegram.md`](aplicacion/interfaces/telegram/recursos/tutorial_telegram.md).
-La configuración opcional de Codex CLI está en
+La [validación real de los tres agentes en dos VPS](documentacion/validacion_ia_ssh_2026_12_02.md)
+detalla las comprobaciones realizadas.
+El [protocolo de investigación con 32 casos](documentacion/estudios_32.md) describe
+el agente común, los laboratorios aislados por SSH y el registro de métricas.
+`hermes-estudios` permite planificar, validar los incidentes y ejecutar campañas reproducibles.
+La [selección fija de la investigación](infraestructura/estudio_32_investigacion.json)
+incluye las 15 combinaciones de modelo/esfuerzo acordadas para los 32 casos; no cambia los
+modelos predeterminados ni los selectores del programa.
+La herramienta JSON para agentes y las nuevas operaciones se explican en
+[`herramientas_ia.md`](documentacion/herramientas_ia.md).
+La configuración opcional de los CLI de IA está en
 [`documentacion/codex_local.md`](documentacion/codex_local.md).
 La matriz de pruebas operativas y sus límites están en
 [`verificacion_comandos_2026_10_19.md`](documentacion/verificacion_comandos_2026_10_19.md).

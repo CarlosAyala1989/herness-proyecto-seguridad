@@ -3,7 +3,7 @@
 import re
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasPath, BaseModel, ConfigDict, Field, field_validator
 
 from aplicacion.modelos.enumeraciones import (
     EstadoDespliegue,
@@ -109,6 +109,10 @@ class AplicacionAdministradaRespuesta(BaseModel):
     activo: bool
     creado_en: datetime
     actualizado_en: datetime
+
+
+class AplicacionAdministradaEnMensajeria(AplicacionAdministradaRespuesta):
+    nombre_servidor: str = Field(validation_alias=AliasPath("servidor", "nombre"))
 
 
 class SolicitudDespliegue(BaseModel):

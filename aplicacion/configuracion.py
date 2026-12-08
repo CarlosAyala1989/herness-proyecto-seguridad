@@ -58,8 +58,12 @@ class Configuracion(BaseSettings):
     tiempo_confirmacion_telegram_segundos: int = Field(default=60, ge=30, le=300)
     max_servidores_mostrados_telegram: int = Field(default=50, ge=1, le=100)
 
+    max_herramientas_ia_por_tarea: int = Field(default=128, ge=1, le=500)
     ia_habilitada: bool = False
     ejecutable_codex: str = "codex"
+    ejecutable_antigravity: str = "agy"
+    ejecutable_kiro: str = "kiro-cli"
+    archivo_cliente_ia: Path = Path(".secretos/cliente_ia.json")
     directorio_trabajo_ia: Path = Field(default_factory=Path.home)
     tiempo_limite_ia_segundos: int = Field(default=1800, ge=10, le=86400)
 

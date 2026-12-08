@@ -17,7 +17,7 @@ from aplicacion.modelos.acceso import Usuario
 from aplicacion.modelos.enumeraciones import ResultadoAuditoria, TipoRecursoAuditoria
 from aplicacion.modelos.grupo_servidor import GrupoServidor
 from aplicacion.modelos.servidor import Servidor
-from aplicacion.servicios.auditoria import preparar_registro_auditoria
+from aplicacion.servicios.auditoria import ContextoAuditoria, preparar_registro_auditoria
 from aplicacion.servicios.persistencia import confirmar_transaccion
 
 
@@ -55,7 +55,9 @@ async def crear_servidor(
     sesion: AsyncSession,
     datos: CrearServidor,
     usuario: Usuario,
-    solicitud: Request,
+    solicitud: Request | None,
+    *,
+    contexto_auditoria: ContextoAuditoria | None = None,
 ) -> Servidor:
     """Registra un servidor sin almacenar el material secreto referenciado."""
 
@@ -74,6 +76,7 @@ async def crear_servidor(
         id_recurso=servidor.id_servidor,
         resultado=ResultadoAuditoria.EXITO,
         solicitud=solicitud,
+        contexto=contexto_auditoria,
         detalle="Servidor incorporado al inventario.",
     )
     await confirmar_transaccion(sesion, "Ya existe un servidor con ese nombre o destino.")

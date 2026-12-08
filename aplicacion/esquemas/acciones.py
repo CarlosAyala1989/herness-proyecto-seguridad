@@ -24,7 +24,7 @@ class ResultadoAccionRespuesta(BaseModel):
     nombre_servidor: str
     sistema_operativo: SistemaOperativo
     accion: CodigoAccion
-    estado: Literal["completada"] = "completada"
+    estado: Literal["completada", "error"] = "completada"
     datos: dict[str, object]
     duracion_ms: float
 
@@ -35,6 +35,7 @@ class AccionDisponibleRespuesta(BaseModel):
     codigo: CodigoAccion
     descripcion: str
     requiere_confirmacion: bool
+    esquema_parametros: dict[str, object] = Field(default_factory=dict)
 
 
 IdentificadorServidorPositivo = Annotated[int, Field(strict=True, gt=0)]

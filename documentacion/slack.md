@@ -118,6 +118,7 @@ Todos los comandos se envían por mensaje directo:
 ```text
 /hermes ayuda
 /hermes servidores
+/hermes registrar_servidor
 /hermes grupos
 /hermes seleccionar 1
 /hermes seleccionar_grupo 2
@@ -151,12 +152,16 @@ La selección individual, por grupo y total tiene el mismo significado que en
 Telegram. Una operación múltiple se ejecuta con la concurrencia acotada del
 backend, presenta un resultado por servidor y conserva los fallos de manera
 independiente. Reinicios y cambios de servicio o usuario siempre requieren el
-botón de confirmación y el permiso correspondiente. Slack no acepta contraseñas
-ni permite activar la excepción para cuentas protegidas.
+botón de confirmación y el permiso correspondiente. Los comandos de cuentas
+locales mantienen desactivada la excepción para cuentas protegidas.
 
 El estado conversacional es deliberadamente efímero y se pierde al reiniciar
 el proceso; inventario, usuarios, vínculos, permisos y auditoría sí permanecen
 en MariaDB.
+
+`/hermes registrar_servidor` muestra cómo añadir una VPS. Con los argumentos
+de la VPS, el asistente pide la contraseña mediante `/hermes clave_servidor`
+y añade el equipo después de comprobar SSH. [Requisitos y ejemplo de registro](conexiones_ssh.md#registrar-desde-telegram-o-slack)
 
 Las operaciones de archivo exigen una selección individual. Slack consulta y
 entrega descargas mediante `files_upload_v2`; no recibe cargas hacia el servidor
@@ -202,3 +207,10 @@ Utiliza únicamente la unidad de laboratorio descrita en `servicios.md`.
 La conversación y la entrega reales quedan pendientes de los tokens del
 laboratorio; la autorización y el rechazo entre espacios se prueban con
 clientes simulados.
+
+## Capacidad y operaciones para agentes
+
+`/hermes capacidad`, `procesos`, `detener_proceso`, `puertos`, `servicios_fallidos`,
+`eventos`, `alertas` y `monitoreo` comparten los servicios y permisos de Telegram
+y la API. La terminación exige PID, identidad de inicio y confirmación.
+Consulta la [guía de herramientas de IA](herramientas_ia.md) para sintaxis y ejemplos.

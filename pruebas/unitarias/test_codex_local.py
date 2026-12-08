@@ -4,7 +4,7 @@ import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -153,7 +153,9 @@ async def test_binario_ausente_da_error_comprensible(configuracion_ia):
 
 @pytest.fixture
 def interfaz_ia(configuracion_ia):
-    gestor = SimpleNamespace(registrar_ia=AsyncMock())
+    gestor = SimpleNamespace(
+        registrar_ia=AsyncMock(), _fabrica_sesiones=Mock(), _fabrica_transporte=Mock()
+    )
     autorizar = AsyncMock(return_value=(123456, 900, "Administrador"))
     interfaz = InterfazIATelegram(gestor, configuracion_ia, autorizar)
     mensaje = SimpleNamespace(
@@ -173,6 +175,11 @@ async def _elegir_modelo_y_esfuerzo(interfaz, actualizacion, contexto):
     await interfaz.elegir(actualizacion, contexto)
     boton = actualizacion.effective_message.reply_text.call_args.kwargs[
         "reply_markup"
+    ].inline_keyboard[0][0]
+    actualizacion.callback_query.data = boton.callback_data
+    await interfaz.elegir(actualizacion, contexto)
+    boton = actualizacion.effective_message.reply_text.call_args.kwargs[
+        "reply_markup"
     ].inline_keyboard[1][0]
     actualizacion.callback_query.data = boton.callback_data
     await interfaz.elegir(actualizacion, contexto)
@@ -185,10 +192,13 @@ async def test_menu_modelo_esfuerzo_tarea_y_salida(interfaz_ia):
     contexto.args = ["Consulta", "Ubuntu"]
     await interfaz.comando(actualizacion, contexto)
     await interfaz._tarea
-    assert (
-        '"prompt": "Consulta Ubuntu"'
-        in actualizacion.effective_message.reply_text.call_args.args[0]
+    mensaje = actualizacion.effective_message
+    respuesta = (
+        mensaje.reply_document.call_args.kwargs["document"].getvalue().decode()
+        if mensaje.reply_document.called
+        else mensaje.reply_text.call_args.args[0]
     )
+    assert '"prompt": "Consulta Ubuntu"' in respuesta
     assert gestor.registrar_ia.call_args.args[2] == "completada"
     contexto.args = ["salir"]
     await interfaz.comando(actualizacion, contexto)
@@ -199,7 +209,7 @@ async def test_menu_modelo_esfuerzo_tarea_y_salida(interfaz_ia):
 @pytest.mark.parametrize("denegacion", ["sin_vinculo", "sin_rol", "deshabilitada"])
 async def test_denegacion_no_consulta_modelos_ni_ejecuta(interfaz_ia, denegacion):
     interfaz, gestor, autorizar, actualizacion, contexto = interfaz_ia
-    interfaz._codex.listar_modelos = AsyncMock()
+    interfaz._ia.listar_modelos = AsyncMock()
     if denegacion == "sin_vinculo":
         autorizar.return_value = None
     elif denegacion == "sin_rol":
@@ -207,7 +217,7 @@ async def test_denegacion_no_consulta_modelos_ni_ejecuta(interfaz_ia, denegacion
     else:
         interfaz._configuracion.ia_habilitada = False
     await interfaz.comando(actualizacion, contexto)
-    interfaz._codex.listar_modelos.assert_not_awaited()
+    interfaz._ia.listar_modelos.assert_not_awaited()
     assert interfaz._tarea is None
 
 
@@ -238,7 +248,7 @@ async def test_texto_libre_estado_y_detener_mantienen_bot_receptivo(interfaz_ia)
 
 async def test_no_entrega_respuesta_si_se_revoca_acceso_durante_tarea(interfaz_ia):
     interfaz, gestor, autorizar, actualizacion, contexto = interfaz_ia
-    interfaz._codex.ejecutar = AsyncMock(return_value="respuesta privada")
+    interfaz._ia.ejecutar = AsyncMock(return_value="respuesta privada")
     gestor.registrar_ia.side_effect = ErrorPermisoDenegado("administrador_ia")
     await interfaz._ejecutar(
         actualizacion, (123456, 900, "Administrador"), MODELO, "low", "consulta"
@@ -249,7 +259,7 @@ async def test_no_entrega_respuesta_si_se_revoca_acceso_durante_tarea(interfaz_i
 
 async def test_respuesta_larga_se_entrega_como_markdown(interfaz_ia):
     interfaz, gestor, autorizar, actualizacion, contexto = interfaz_ia
-    interfaz._codex.ejecutar = AsyncMock(return_value="respuesta " * 600)
+    interfaz._ia.ejecutar = AsyncMock(return_value="respuesta " * 600)
     await interfaz._ejecutar(
         actualizacion, (123456, 900, "Administrador"), MODELO, "low", "consulta"
     )

@@ -1,9 +1,10 @@
 # Motor de acciones controladas
 
-El hito 4 permite ejecutar un conjunto pequeño y explícito de operaciones sobre
-un servidor del inventario. La API nunca acepta texto para una shell: recibe un
-código de acción y parámetros estructurados, y el adaptador de cada sistema
-operativo selecciona una orden definida dentro de Hermes.
+El motor recibe códigos del catálogo y parámetros estructurados. Las operaciones
+ordinarias usan comandos internos de los adaptadores. La acción avanzada
+`ejecutar_comando_ssh` admite un script explícito para administrar el sistema,
+con un permiso exclusivo, confirmación, límites y auditoría del hash. Tanto los
+operadores como los agentes recorren las mismas verificaciones del backend.
 
 ## Flujo de ejecución
 
@@ -40,6 +41,13 @@ Los parámetros y la salida remota no se copian al detalle de auditoría.
 
 | Código | Permiso | Parámetros | Confirmación | Resultado normalizado |
 | --- | --- | --- | --- | --- |
+| `ejecutar_comando_ssh` | `ejecutar_comandos_ssh` | Script de hasta 16000 caracteres, plazo de 1–300 s y salida de 1024–65536 bytes. | Sí | stdout, stderr, código de salida y éxito/fallo. |
+| `obtener_capacidad` | `consultar_diagnostico` | Ninguno | No | CPU, RAM total/disponible, swap y almacenamiento en bytes. |
+| `listar_procesos` | `ejecutar_acciones_lectura` | Límite de 1–100 | No | PID, nombre, memoria, CPU acumulada e identidad de inicio. |
+| `detener_proceso` | `gestionar_procesos` | PID, identidad de inicio y `forzar` opcional | Sí | Señal enviada o proceso finalizado. |
+| `consultar_red` | `consultar_diagnostico` | Límite de 1–100 | No | Puertos TCP/UDP en escucha. |
+| `listar_servicios_fallidos` | `consultar_servicios` | Límite de 1–100 | No | Unidades fallidas o servicios automáticos detenidos. |
+| `consultar_eventos` | `consultar_registros` | Límite de 1–100 | No | Eventos recientes acotados. |
 | `obtener_identidad` | `ejecutar_acciones_lectura` | Ninguno | No | Usuario remoto y nombre del equipo. |
 | `consultar_proceso` | `ejecutar_acciones_lectura` | `id_proceso`, entero entre 1 y 4 194 304 | No | Identificador y nombre del proceso. |
 | `reiniciar_servidor` | `reiniciar_servidor` | Ninguno | Sí | Reinicio programado con 60 segundos de margen. |

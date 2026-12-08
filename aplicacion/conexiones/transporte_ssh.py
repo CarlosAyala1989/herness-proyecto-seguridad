@@ -45,7 +45,7 @@ TAMANO_BLOQUE_LECTURA = 4_096
 class _AcumuladorSalida:
     """Comparte un presupuesto de bytes entre salida estándar y error."""
 
-    def __init__(self, limite: int) -> None:
+    def __init__(self, limite: int | None) -> None:
         self.limite = limite
         self.total = 0
         self.excedido = False
@@ -53,6 +53,10 @@ class _AcumuladorSalida:
 
     async def agregar(self, destino: bytearray, bloque: bytes) -> None:
         async with self.bloqueo:
+            if self.limite is None:
+                destino.extend(bloque)
+                self.total += len(bloque)
+                return
             restante = self.limite - self.total
             destino.extend(bloque[:restante])
             self.total += min(len(bloque), restante)
@@ -98,12 +102,16 @@ class TransporteSSHAsync:
     async def ejecutar_comando_controlado(
         self,
         comando: str,
-        tiempo_limite_segundos: float,
-        limite_salida_bytes: int,
+        tiempo_limite_segundos: float | None,
+        limite_salida_bytes: int | None,
     ) -> ResultadoEjecucionRemota:
         """Ejecuta un comando interno con plazo y recolección de salida acotados."""
 
-        if not comando or tiempo_limite_segundos <= 0 or limite_salida_bytes <= 0:
+        if (
+            not comando
+            or (tiempo_limite_segundos is not None and tiempo_limite_segundos <= 0)
+            or (limite_salida_bytes is not None and limite_salida_bytes <= 0)
+        ):
             raise ErrorConfiguracionSSH("Los límites de ejecución SSH no son válidos.")
 
         conexion = await self._conectar()
@@ -115,6 +123,7 @@ class TransporteSSHAsync:
                 salida = bytearray()
                 error = bytearray()
                 acumulador = _AcumuladorSalida(limite_salida_bytes)
+                actividad = asyncio.Event()
 
                 async def leer(
                     lector: asyncssh.SSHReader[bytes],
@@ -124,16 +133,31 @@ class TransporteSSHAsync:
                         bloque = await lector.read(TAMANO_BLOQUE_LECTURA)
                         if not bloque:
                             return
+                        actividad.set()
                         await acumulador.agregar(destino, bloque)
                         if acumulador.excedido:
                             proceso.close()
                             return
 
-                await asyncio.gather(
-                    leer(proceso.stdout, salida),
-                    leer(proceso.stderr, error),
-                    proceso.wait_closed(),
+                async def vigilar():
+                    while True:
+                        actividad.clear()
+                        await asyncio.wait_for(actividad.wait(), 600)
+
+                lectura = asyncio.gather(
+                    leer(proceso.stdout, salida), leer(proceso.stderr, error), proceso.wait_closed()
                 )
+                vigilancia = asyncio.create_task(vigilar())
+                try:
+                    terminadas, _ = await asyncio.wait(
+                        [lectura, vigilancia], return_when=asyncio.FIRST_COMPLETED
+                    )
+                    for tarea in terminadas:
+                        await tarea
+                finally:
+                    vigilancia.cancel()
+                    lectura.cancel()
+                    await asyncio.gather(vigilancia, lectura, return_exceptions=True)
 
                 if acumulador.excedido:
                     raise ErrorSalidaSSHExcedida()
@@ -147,6 +171,10 @@ class TransporteSSHAsync:
                     error=error.decode("utf-8", errors="replace"),
                     duracion_segundos=perf_counter() - inicio,
                 )
+        except asyncio.CancelledError:
+            if proceso is not None:
+                proceso.close()
+            raise
         except TimeoutError:
             if proceso is not None:
                 proceso.close()

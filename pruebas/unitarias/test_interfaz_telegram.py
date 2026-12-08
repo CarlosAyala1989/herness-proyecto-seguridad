@@ -11,6 +11,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncEngine
+from telegram.error import BadRequest, NetworkError
 
 from aplicacion.acciones.registro import CodigoAccion
 from aplicacion.configuracion import Configuracion
@@ -20,6 +21,7 @@ from aplicacion.esquemas.acciones import (
     ResultadoAccionRespuesta,
     ResultadoServidorAccionMultiple,
     SeleccionServidores,
+    SolicitudEjecucionAccion,
 )
 from aplicacion.esquemas.archivos import (
     CargaArchivoRespuesta,
@@ -51,9 +53,16 @@ class MensajeSimulado:
     respuestas: list[tuple[str, object | None]] = field(default_factory=list)
     documentos: list[tuple[bytes, str]] = field(default_factory=list)
     reply_to_message: object | None = None
+    message_id: int = 1
+    text: str | None = None
+    borrado: bool = False
 
-    async def reply_text(self, texto: str, reply_markup: object | None = None) -> None:
+    async def reply_text(self, texto: str, reply_markup: object | None = None) -> SimpleNamespace:
         self.respuestas.append((texto, reply_markup))
+        return SimpleNamespace(message_id=self.message_id + len(self.respuestas))
+
+    async def delete(self) -> None:
+        self.borrado = True
 
     async def reply_document(
         self,
@@ -90,9 +99,13 @@ class ConsultaBotonSimulada:
 
     data: str
     respondida: bool = False
+    ediciones: list[tuple[str, object]] = field(default_factory=list)
 
     async def answer(self) -> None:
         self.respondida = True
+
+    async def edit_message_text(self, texto: str, reply_markup: object) -> None:
+        self.ediciones.append((texto, reply_markup))
 
 
 def _actualizacion(
@@ -106,7 +119,7 @@ def _actualizacion(
     return SimpleNamespace(
         update_id=id_actualizacion,
         effective_user=SimpleNamespace(id=id_usuario),
-        effective_chat=SimpleNamespace(type=tipo_conversacion),
+        effective_chat=SimpleNamespace(type=tipo_conversacion, id=id_usuario),
         effective_message=mensaje,
         callback_query=consulta,
     )
@@ -360,6 +373,137 @@ async def test_telegram_consulta_despliega_y_revierte_aplicacion_con_confirmacio
     assert "Reversión completada" in mensaje.respuestas[-1][0]
 
 
+async def test_menu_proceso_pagina_y_conserva_la_vps_original(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    gestor.listar_opciones_remotas.return_value = [f"{pid} proceso-{pid}" for pid in range(1, 12)]
+    gestor.ejecutar_accion.return_value = _resultado(CodigoAccion.CONSULTAR_PROCESO)
+    mensaje = MensajeSimulado()
+    contexto = _contexto()
+    contexto.user_data[CLAVE_SELECCION_SERVIDORES] = SeleccionServidores(ids_servidores=[7])
+    await interfaz.consultar_proceso(_actualizacion(mensaje), contexto)
+    _, teclado = mensaje.respuestas[-1]
+    avanzar = ConsultaBotonSimulada(teclado.inline_keyboard[-2][0].callback_data)
+    await interfaz.resolver_menu(_actualizacion(mensaje, consulta=avanzar), contexto)
+    titulo, segunda = avanzar.ediciones[-1]
+    assert "Página 2 de 2" in titulo
+    assert "proceso-9" in segunda.inline_keyboard[0][0].text
+
+    contexto.user_data[CLAVE_SELECCION_SERVIDORES] = SeleccionServidores(ids_servidores=[8])
+    elegir = ConsultaBotonSimulada(segunda.inline_keyboard[0][0].callback_data)
+    await interfaz.resolver_menu(_actualizacion(mensaje, consulta=elegir), contexto)
+    await interfaz.resolver_menu(_actualizacion(mensaje, consulta=elegir), contexto)
+    gestor.ejecutar_accion.assert_awaited_once_with(
+        123_456, 900, 7, "consultar_proceso", SolicitudEjecucionAccion(parametros={"id_proceso": 9})
+    )
+
+
+async def test_menu_despliegue_pide_version_y_ruta_sin_id(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    aplicacion = _aplicacion_administrada()
+    gestor.consultar_aplicaciones.return_value = [
+        SimpleNamespace(**aplicacion.model_dump(), nombre_servidor="VPS1")
+    ]
+    gestor.comprobar_despliegue.return_value = aplicacion
+    mensaje = MensajeSimulado(message_id=51)
+    contexto = _contexto()
+    await interfaz.solicitar_despliegue(_actualizacion(mensaje), contexto)
+    boton = mensaje.respuestas[-1][1].inline_keyboard[0][0]
+    assert "VPS1" in boton.text
+    await interfaz.resolver_menu(
+        _actualizacion(mensaje, consulta=ConsultaBotonSimulada(boton.callback_data)), contexto
+    )
+    respuesta = MensajeSimulado(
+        text="2.0.0 /srv/hermes/artefactos/api con espacios.bin",
+        reply_to_message=SimpleNamespace(message_id=53),
+    )
+    await interfaz.recibir_datos_despliegue(_actualizacion(respuesta), contexto)
+    assert gestor.comprobar_despliegue.await_args.args[2] == 12
+    assert gestor.comprobar_despliegue.await_args.args[3].ruta_artefacto.endswith(
+        "api con espacios.bin"
+    )
+    assert "Confirmar" in respuesta.respuestas[-1][1].inline_keyboard[0][0].text
+    gestor.desplegar_aplicacion.assert_not_awaited()
+
+
+async def test_menu_reversion_elige_despliegue_y_pide_confirmacion(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    aplicacion = _aplicacion_administrada()
+    gestor.consultar_aplicaciones.return_value = [
+        SimpleNamespace(**aplicacion.model_dump(), nombre_servidor="VPS1")
+    ]
+    gestor.consultar_despliegues_revertibles.return_value = [
+        _despliegue(EstadoDespliegue.COMPLETADO, version="2.0.0", version_anterior="1.0.0")
+    ]
+    gestor.comprobar_reversion_despliegue.return_value = aplicacion
+    mensaje = MensajeSimulado()
+    contexto = _contexto()
+    await interfaz.solicitar_reversion_despliegue(_actualizacion(mensaje), contexto)
+    for texto in ("VPS1", "2.0.0 → 1.0.0"):
+        boton = mensaje.respuestas[-1][1].inline_keyboard[0][0]
+        assert texto in boton.text
+        await interfaz.resolver_menu(
+            _actualizacion(mensaje, consulta=ConsultaBotonSimulada(boton.callback_data)), contexto
+        )
+    gestor.comprobar_reversion_despliegue.assert_awaited_once_with(123_456, 900, 12, 41)
+    assert "Confirmar" in mensaje.respuestas[-1][1].inline_keyboard[0][0].text
+    gestor.revertir_despliegue.assert_not_awaited()
+
+
+async def test_menu_servicio_fija_destino_y_no_ejecuta_sin_confirmar(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    gestor.consultar_servidores.return_value = [_servidor()]
+    gestor.listar_opciones_remotas.return_value = ["nginx.service", "dato inválido"]
+    gestor.comprobar_accion_sensible.return_value = _servidor()
+    mensaje = MensajeSimulado()
+    contexto = _contexto()
+    await interfaz.reiniciar_servicio(_actualizacion(mensaje), contexto)
+    for texto in ("ubuntu-laboratorio", "nginx.service"):
+        boton = mensaje.respuestas[-1][1].inline_keyboard[0][0]
+        assert texto in boton.text
+        await interfaz.resolver_menu(
+            _actualizacion(mensaje, consulta=ConsultaBotonSimulada(boton.callback_data)), contexto
+        )
+    gestor.comprobar_accion_sensible.assert_awaited_once_with(
+        123_456,
+        900,
+        7,
+        "reiniciar_servicio",
+        SolicitudEjecucionAccion(parametros={"nombre_servicio": "nginx.service"}),
+    )
+    gestor.ejecutar_accion.assert_not_awaited()
+
+
+async def test_menu_grupo_local_usa_cuenta_y_grupo_de_la_misma_vps(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    gestor.ejecutar_accion.return_value = _resultado(CodigoAccion.LISTAR_USUARIOS_SISTEMA)
+    gestor.comprobar_accion_sensible.return_value = _servidor()
+    mensaje = MensajeSimulado()
+    contexto = _contexto()
+    contexto.user_data[CLAVE_SELECCION_SERVIDORES] = SeleccionServidores(ids_servidores=[7])
+    await interfaz.quitar_usuario_grupo(_actualizacion(mensaje), contexto)
+    for texto in ("usuario_01", "operadores"):
+        boton = mensaje.respuestas[-1][1].inline_keyboard[0][0]
+        assert texto in boton.text
+        await interfaz.resolver_menu(
+            _actualizacion(mensaje, consulta=ConsultaBotonSimulada(boton.callback_data)), contexto
+        )
+    llamada = gestor.comprobar_accion_sensible.await_args.args
+    assert llamada[2:4] == (7, "cambiar_grupo_usuario_sistema")
+    assert llamada[4].parametros == {
+        "nombre_usuario": "usuario_01",
+        "nombre_grupo": "operadores",
+        "operacion_grupo": "quitar",
+        "autorizar_cuenta_protegida": False,
+    }
+    assert "Confirmar" in mensaje.respuestas[-1][1].inline_keyboard[0][0].text
+    assert gestor.ejecutar_accion.await_count == 1
+
+
 @pytest.mark.asyncio
 async def test_consulta_descarga_y_carga_archivo_sin_sobrescribir(
     interfaz_telegram: tuple[InterfazTelegram, AsyncMock],
@@ -439,6 +583,102 @@ async def test_rechaza_conversaciones_no_privadas(
 
     assert "solo atiende conversaciones privadas" in mensaje.respuestas[0][0]
     gestor.comprobar_acceso.assert_not_awaited()
+
+
+async def test_limpiar_borra_los_mensajes_recientes_del_chat_privado(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    mensaje = MensajeSimulado(message_id=250)
+    contexto = _contexto()
+    contexto.bot = SimpleNamespace(delete_messages=AsyncMock(return_value=True))
+
+    await interfaz.limpiar_chat(_actualizacion(mensaje), contexto)
+
+    contexto.bot.delete_messages.assert_awaited_once_with(
+        chat_id=123_456, message_ids=list(range(250, 150, -1))
+    )
+    assert not mensaje.respuestas
+
+
+async def test_limpiar_conserva_los_mensajes_que_telegram_protege(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    eliminados = []
+
+    async def borrar(*, chat_id, message_ids):
+        assert chat_id == 123_456
+        if 1 in message_ids:
+            raise BadRequest("Message can't be deleted for everyone")
+        eliminados.extend(message_ids)
+        return True
+
+    mensaje = MensajeSimulado(message_id=5)
+    contexto = _contexto()
+    contexto.bot = SimpleNamespace(delete_messages=borrar)
+    await interfaz.limpiar_chat(_actualizacion(mensaje), contexto)
+
+    assert eliminados == [5, 4, 3, 2]
+    assert not mensaje.respuestas
+
+
+async def test_limpiar_requiere_chat_privado_y_comando_sin_argumentos(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    mensaje = MensajeSimulado(message_id=10)
+    contexto = _contexto()
+    contexto.bot = SimpleNamespace(delete_messages=AsyncMock())
+
+    await interfaz.limpiar_chat(_actualizacion(mensaje, tipo_conversacion="group"), contexto)
+    assert "conversaciones privadas" in mensaje.respuestas[-1][0]
+    gestor.comprobar_acceso.assert_not_awaited()
+
+    contexto.args = ["10"]
+    await interfaz.limpiar_chat(_actualizacion(mensaje), contexto)
+    assert "sin argumentos" in mensaje.respuestas[-1][0]
+    contexto.bot.delete_messages.assert_not_awaited()
+
+
+async def test_limpiar_avisa_si_telegram_no_responde(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    mensaje = MensajeSimulado(message_id=10)
+    contexto = _contexto()
+    contexto.bot = SimpleNamespace(delete_messages=AsyncMock(side_effect=NetworkError("red")))
+
+    await interfaz.limpiar_chat(_actualizacion(mensaje), contexto)
+
+    assert "no pudo completar" in mensaje.respuestas[-1][0]
+
+
+async def test_alta_simple_telegram_confirma_host_y_consume_la_contrasena(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    gestor.comprobar_acceso.return_value = "Administrador"
+    alta = SimpleNamespace(
+        conocida=False, datos=SimpleNamespace(nombre="VPS1", huella_clave_host="SHA256:huella")
+    )
+    gestor.iniciar_registro.return_value = alta
+    gestor.finalizar_registro.return_value = _servidor()
+    mensaje = MensajeSimulado(message_id=10)
+    contexto = _contexto("VPS1", "192.0.2.10", "22", "operador")
+
+    await interfaz.registrar_servidor(_actualizacion(mensaje), contexto)
+    texto, teclado = mensaje.respuestas[-1]
+    assert "SHA256:huella" in texto
+    codigo = teclado.inline_keyboard[0][0].callback_data
+    await interfaz.confirmar_host(
+        _actualizacion(mensaje, consulta=ConsultaBotonSimulada(codigo)), contexto
+    )
+    assert "contraseña SSH de VPS1" in mensaje.respuestas[-1][0]
+
+    respuesta = MensajeSimulado(
+        text="clave con espacios",
+        reply_to_message=SimpleNamespace(message_id=12),
+    )
+    await interfaz.recibir_contrasena_ssh(_actualizacion(respuesta), contexto)
+    await interfaz.recibir_contrasena_ssh(_actualizacion(respuesta), contexto)
+    assert respuesta.borrado
+    gestor.finalizar_registro.assert_awaited_once_with(123_456, 900, alta, "clave con espacios")
+    assert all("clave con espacios" not in texto for texto, _ in respuesta.respuestas)
 
 
 @pytest.mark.asyncio
@@ -708,7 +948,7 @@ async def test_rechaza_sintaxis_de_servicio_antes_de_crear_confirmacion(
     gestor.comprobar_acceso.return_value = "Administrador"
     mensaje = MensajeSimulado()
 
-    await interfaz.detener_servicio(_actualizacion(mensaje), _contexto())
+    await interfaz.detener_servicio(_actualizacion(mensaje), _contexto("a.service", "b.service"))
 
     assert mensaje.respuestas[-1][0] == "Uso correcto: /detener_servicio <nombre>."
     gestor.comprobar_accion_sensible.assert_not_awaited()
@@ -942,6 +1182,8 @@ def _contexto_con_datos(contexto):
 def test_configuracion_protege_y_exige_token_telegram() -> None:
     with pytest.raises(ValidationError):
         Configuracion(
+            _env_file=None,
+            token_telegram=None,
             nombre_base_datos="hermes_pruebas",
             usuario_base_datos="usuario_pruebas",
             contrasena_base_datos="contrasena_pruebas",
@@ -1102,3 +1344,47 @@ async def test_limita_solicitudes_antes_de_consultar_base_datos(
 
     assert "límite temporal" in mensaje.respuestas[-1][0]
     assert gestor.comprobar_acceso.await_count == 30
+
+
+async def test_operaciones_ampliadas_telegram_consultan_y_confirman_antes_de_detener(
+    interfaz_telegram,
+):
+    interfaz, gestor = interfaz_telegram
+    contexto = _contexto()
+    contexto.user_data[CLAVE_SELECCION_SERVIDORES] = SeleccionServidores(ids_servidores=[7])
+    gestor.ejecutar_accion.return_value = ResultadoAccionRespuesta(
+        id_servidor=7,
+        nombre_servidor="laboratorio",
+        sistema_operativo=SistemaOperativo.LINUX,
+        accion=CodigoAccion.CONSULTAR_RED,
+        datos={"fuente": "ss", "registros": ["TCP 127.0.0.1:8000"]},
+        duracion_ms=1,
+    )
+    mensaje = MensajeSimulado(text="/puertos")
+    await interfaz.operacion_ampliada(_actualizacion(mensaje), contexto)
+    assert "127.0.0.1:8000" in mensaje.respuestas[-1][0]
+    assert gestor.ejecutar_accion.await_args.args[3] == "consultar_red"
+    gestor.ejecutar_accion.reset_mock()
+    gestor.comprobar_accion_sensible.return_value = _servidor()
+    mensaje.text = "/detener_proceso 123 identidad-prueba"
+    contexto.args = ["123", "identidad-prueba"]
+    await interfaz.operacion_ampliada(_actualizacion(mensaje), contexto)
+    gestor.ejecutar_accion.assert_not_awaited()
+    assert gestor.comprobar_accion_sensible.await_args.args[3] == "detener_proceso"
+    assert mensaje.respuestas[-1][1].inline_keyboard[0][0].text == "Confirmar"
+
+
+async def test_monitoreo_telegram_lista_alertas_y_guarda_politica_del_servidor(interfaz_telegram):
+    interfaz, gestor = interfaz_telegram
+    contexto = _contexto()
+    contexto.user_data[CLAVE_SELECCION_SERVIDORES] = SeleccionServidores(ids_servidores=[7])
+    gestor.consultar_monitoreo.return_value = []
+    mensaje = MensajeSimulado(text="/alertas")
+    await interfaz.operacion_monitoreo(_actualizacion(mensaje), contexto)
+    assert "No hay alertas" in mensaje.respuestas[-1][0]
+    mensaje.text = "/monitoreo 80 85 90 ssh.service"
+    contexto.args = ["80", "85", "90", "ssh.service"]
+    await interfaz.operacion_monitoreo(_actualizacion(mensaje), contexto)
+    argumentos = gestor.configurar_monitoreo.await_args.args
+    assert argumentos[2] == 7 and argumentos[3].umbral_cpu == 80
+    assert argumentos[3].servicios_criticos == ["ssh.service"]

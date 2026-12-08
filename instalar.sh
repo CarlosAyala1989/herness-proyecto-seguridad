@@ -12,7 +12,7 @@ hermes_instalar() {
 Instalar Hermes desde Internet:
   curl -fsSL https://raw.githubusercontent.com/CarlosAyala1989/herness-proyecto-seguridad/main/instalar.sh | bash
 
-Ubuntu 24.04 con systemd, usuario normal con sudo y terminal interactiva.
+Ubuntu 24.04 o Debian 12/13 con systemd, usuario normal con sudo y terminal interactiva.
 Descarga el programa en ~/.local/share/hermes y abre el asistente.
 Opcionales: HERMES_DIRECTORIO_INSTALACION (ruta absoluta), HERMES_VERSION (rama, etiqueta o commit).
 Desde un repositorio ya descargado: bash instalar.sh
@@ -42,7 +42,10 @@ AYUDA
 
     [[ -f /etc/os-release ]] || hermes_error 'No se pudo identificar el sistema operativo.'
     source /etc/os-release
-    [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 24.04 ]] || hermes_error 'El instalador admite Ubuntu 24.04.'
+    case "${ID:-}:${VERSION_ID:-}" in
+        ubuntu:24.04|debian:12|debian:13) ;;
+        *) hermes_error 'El instalador admite Ubuntu 24.04 y Debian 12/13.' ;;
+    esac
     [[ -d /run/systemd/system ]] || hermes_error 'Se requiere systemd en ejecución.'
     command -v sudo >/dev/null || hermes_error 'Se requiere un usuario autorizado para usar sudo.'
 

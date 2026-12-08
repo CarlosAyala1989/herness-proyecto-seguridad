@@ -1,7 +1,10 @@
 """Fachada común del backend para interfaces de mensajería."""
 
+from typing import Literal
+
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from aplicacion.acciones.errores import ErrorEjecucionAccion
 from aplicacion.acciones.registro import obtener_definicion_accion
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import ErrorServidorInactivo
@@ -18,14 +21,19 @@ from aplicacion.esquemas.archivos import (
     InformacionArchivoRespuesta,
 )
 from aplicacion.esquemas.despliegues import (
+    AplicacionAdministradaEnMensajeria,
     AplicacionAdministradaRespuesta,
     DespliegueAplicacionRespuesta,
     EstadoAplicacionRespuesta,
     SolicitudDespliegue,
 )
-from aplicacion.esquemas.inventario import GrupoDetalle, ServidorResumen
+from aplicacion.esquemas.inventario import CrearServidor, GrupoDetalle, ServidorResumen
+from aplicacion.esquemas.monitoreo import (
+    ConfiguracionMonitoreoRespuesta,
+    ConfigurarMonitoreoServidor,
+)
 from aplicacion.modelos.acceso import Usuario
-from aplicacion.modelos.enumeraciones import CanalAuditoria, TipoCanalMensajeria
+from aplicacion.modelos.enumeraciones import CanalAuditoria, EstadoAlerta, TipoCanalMensajeria
 from aplicacion.seguridad.autenticacion import comprobar_permiso_usuario
 from aplicacion.servicios import gestor_archivos, gestor_despliegues
 from aplicacion.servicios.auditoria import ContextoAuditoria
@@ -37,7 +45,19 @@ from aplicacion.servicios.gestor_acciones_multiples import (
     ejecutar_accion_multiple,
     resolver_objetivos_accion_multiple,
 )
-from aplicacion.servicios.gestor_conexiones import FabricaTransporteRemoto
+from aplicacion.servicios.gestor_alta_servidores import (
+    AltaSSH,
+    completar_alta_simple,
+    preparar_alta,
+    preparar_alta_simple,
+    verificar_y_registrar,
+)
+from aplicacion.servicios.gestor_conexiones import FabricaTransporteRemoto, obtener_adaptador
+from aplicacion.servicios.gestor_configuracion_monitoreo import (
+    guardar_configuracion_monitoreo,
+    listar_alertas,
+    listar_configuraciones_monitoreo,
+)
 from aplicacion.servicios.gestor_identidades_mensajeria import obtener_usuario_por_identidad
 from aplicacion.servicios.gestor_inventario import (
     listar_grupos,
@@ -105,6 +125,43 @@ class GestorMensajeria:
             usuario = await self._autenticar(sesion, identificador_externo, contexto)
             return usuario.nombre_mostrar
 
+    async def consultar_monitoreo(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        *,
+        configuraciones: bool = False,
+        estado: EstadoAlerta | None = EstadoAlerta.ACTIVA,
+    ) -> list[dict[str, object]]:
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await comprobar_permiso_usuario(sesion, None, usuario, "consultar_monitoreo", contexto)
+            if configuraciones:
+                resultados = await listar_configuraciones_monitoreo(
+                    sesion, desplazamiento=0, limite=50
+                )
+            else:
+                resultados = await listar_alertas(
+                    sesion, estado=estado, desplazamiento=0, limite=50
+                )
+            return [r.model_dump(mode="json") for r in resultados]
+
+    async def configurar_monitoreo(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        id_servidor: int,
+        datos: ConfigurarMonitoreoServidor,
+    ) -> ConfiguracionMonitoreoRespuesta:
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await comprobar_permiso_usuario(sesion, None, usuario, "gestionar_monitoreo", contexto)
+            return await guardar_configuracion_monitoreo(
+                sesion, id_servidor, datos, usuario, None, contexto
+            )
+
     async def consultar_servidores(
         self,
         identificador_externo: str | int,
@@ -151,6 +208,104 @@ class GestorMensajeria:
             servidor = await obtener_servidor(sesion, id_servidor)
             if not servidor.activo:
                 raise ErrorServidorInactivo()
+            return ServidorResumen.model_validate(servidor)
+
+    async def listar_opciones_remotas(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        id_servidor: int,
+        catalogo: Literal["procesos", "servicios", "grupos"],
+    ) -> list[str]:
+        """Obtiene solo nombres e identificadores mediante consultas SSH fijas."""
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            permiso = {
+                "procesos": "ejecutar_acciones_lectura",
+                "servicios": "consultar_servicios",
+                "grupos": "consultar_usuarios_sistema",
+            }[catalogo]
+            await comprobar_permiso_usuario(sesion, None, usuario, permiso, contexto)
+            servidor = await obtener_servidor(sesion, id_servidor)
+            if not servidor.activo:
+                raise ErrorServidorInactivo()
+            adaptador = obtener_adaptador(servidor.sistema_operativo)
+            comando = {
+                "procesos": adaptador.comando_listar_procesos,
+                "servicios": adaptador.comando_listar_servicios,
+                "grupos": adaptador.comando_listar_grupos,
+            }[catalogo]
+            transporte = self._fabrica_transporte(servidor)
+            try:
+                resultado = await transporte.ejecutar_comando_controlado(
+                    comando,
+                    self._configuracion.tiempo_operacion_ssh_segundos,
+                    self._configuracion.limite_salida_ssh_bytes,
+                )
+            finally:
+                await transporte.cerrar()
+            if resultado.codigo_salida != 0:
+                raise ErrorEjecucionAccion(resultado.codigo_salida)
+            return [linea.strip() for linea in resultado.salida.splitlines() if linea.strip()][:250]
+
+    async def registrar_servidor(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        datos: CrearServidor,
+    ) -> ServidorResumen:
+        """Da de alta el servidor únicamente después de comprobar acceso y SSH."""
+
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await self._autorizar_alta(sesion, usuario, contexto)
+            await preparar_alta(sesion, datos, self._configuracion)
+            servidor = await verificar_y_registrar(
+                sesion, datos, usuario, self._configuracion, self._fabrica_transporte, contexto
+            )
+            return ServidorResumen.model_validate(servidor)
+
+    @staticmethod
+    async def _autorizar_alta(
+        sesion: AsyncSession, usuario: Usuario, contexto: ContextoAuditoria
+    ) -> None:
+        for permiso in ("gestionar_inventario", "comprobar_conexion"):
+            await comprobar_permiso_usuario(sesion, None, usuario, permiso, contexto)
+
+    async def iniciar_registro(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        datos: CrearServidor,
+    ) -> AltaSSH:
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await self._autorizar_alta(sesion, usuario, contexto)
+            return await preparar_alta_simple(sesion, datos, self._configuracion)
+
+    async def finalizar_registro(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        alta: AltaSSH,
+        contrasena: str,
+    ) -> ServidorResumen:
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await self._autorizar_alta(sesion, usuario, contexto)
+            servidor = await completar_alta_simple(
+                sesion,
+                alta,
+                usuario,
+                self._configuracion,
+                contrasena,
+                self._fabrica_transporte,
+                contexto,
+            )
             return ServidorResumen.model_validate(servidor)
 
     async def consultar_grupos(
@@ -403,7 +558,7 @@ class GestorMensajeria:
         self,
         identificador_externo: str | int,
         identificador_evento: str | int,
-    ) -> list[AplicacionAdministradaRespuesta]:
+    ) -> list[AplicacionAdministradaEnMensajeria]:
         """Lista aplicaciones después de autenticar y aplicar el permiso común."""
 
         contexto = self.crear_contexto(identificador_externo, identificador_evento)
@@ -418,7 +573,7 @@ class GestorMensajeria:
                 limite=self._max_servidores_mostrados,
             )
             return [
-                AplicacionAdministradaRespuesta.model_validate(aplicacion)
+                AplicacionAdministradaEnMensajeria.model_validate(aplicacion)
                 for aplicacion in aplicaciones
             ]
 
@@ -506,6 +661,25 @@ class GestorMensajeria:
                 sesion, aplicacion, id_despliegue
             )
             return AplicacionAdministradaRespuesta.model_validate(aplicacion)
+
+    async def consultar_despliegues_revertibles(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        id_aplicacion: int,
+    ) -> list[DespliegueAplicacionRespuesta]:
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            await comprobar_permiso_usuario(sesion, None, usuario, "revertir_despliegues", contexto)
+            despliegues = await gestor_despliegues.listar_despliegues(
+                sesion,
+                id_aplicacion,
+                desplazamiento=0,
+                limite=self._max_servidores_mostrados,
+                solo_revertibles=True,
+            )
+            return [DespliegueAplicacionRespuesta.model_validate(item) for item in despliegues]
 
     async def revertir_despliegue(
         self,

@@ -1,19 +1,24 @@
 """Detección y acciones controladas para servidores Linux."""
 
+import json
 import shlex
+from importlib.resources import files
 
 from aplicacion.acciones.errores import ErrorEjecucionAccion, ErrorRespuestaAccionNoValida
 from aplicacion.acciones.registro import (
     CodigoAccion,
     ParametrosAccion,
     ParametrosCambioGrupoUsuarioSistema,
+    ParametrosComandoSSH,
     ParametrosConsultaProceso,
     ParametrosCrearUsuarioSistema,
     ParametrosNombreUsuarioSistema,
     ParametrosServicio,
 )
 from aplicacion.adaptadores.acciones import AccionRemotaPreparada
+from aplicacion.adaptadores.comandos_ssh import interpretar_comando_ssh, preparar_comando_ssh
 from aplicacion.adaptadores.diagnostico import interpretar_diagnostico
+from aplicacion.adaptadores.operaciones import ACCIONES_OPERACION, interpretar_operacion
 from aplicacion.adaptadores.servicios import (
     ACCIONES_SERVICIO,
     interpretar_resultado_servicio,
@@ -30,6 +35,12 @@ class AdaptadorLinux:
 
     sistema_operativo = SistemaOperativo.LINUX
     comando_deteccion = "printf 'HERMES_SO=linux\\n'; uname -s; uname -r; hostname"
+    comando_listar_procesos = "LC_ALL=C ps -e -o pid= -o comm= --sort=pid | head -n 250"
+    comando_listar_servicios = (
+        "LC_ALL=C systemctl list-unit-files --type=service --no-pager --no-legend "
+        "| awk 'NF >= 2 && $1 ~ /[.]service$/ { print $1 }' | head -n 250"
+    )
+    comando_listar_grupos = "getent group | cut -d: -f1 | head -n 250"
 
     guion_diagnostico = r"""
 no_disponible=no_disponible
@@ -460,6 +471,25 @@ printf 'operacion_grupo=no_aplica\n'
     ) -> AccionRemotaPreparada:
         """Selecciona uno de los comandos Linux inmutables."""
 
+        if codigo is CodigoAccion.EJECUTAR_COMANDO_SSH and isinstance(
+            parametros, ParametrosComandoSSH
+        ):
+            return preparar_comando_ssh(self.sistema_operativo, parametros)
+        if codigo in ACCIONES_OPERACION:
+            guion = (
+                files("aplicacion.adaptadores.recursos")
+                .joinpath("operaciones_linux.py")
+                .read_text(encoding="utf-8")
+            )
+            return AccionRemotaPreparada(
+                codigo,
+                "python3 -c "
+                + shlex.quote(guion)
+                + " "
+                + shlex.quote(codigo.value)
+                + " "
+                + shlex.quote(json.dumps(parametros.model_dump())),
+            )
         if codigo is CodigoAccion.OBTENER_IDENTIDAD:
             comando = "printf 'HERMES_ACCION=obtener_identidad\\n'; id -un; hostname"
         elif codigo is CodigoAccion.CONSULTAR_PROCESO and isinstance(
@@ -492,6 +522,10 @@ printf 'operacion_grupo=no_aplica\n'
     ) -> dict[str, object]:
         """Normaliza marcadores emitidos únicamente por comandos autorizados."""
 
+        if codigo is CodigoAccion.EJECUTAR_COMANDO_SSH:
+            return interpretar_comando_ssh(resultado)
+        if codigo in ACCIONES_OPERACION:
+            return interpretar_operacion(codigo, resultado)
         if codigo is CodigoAccion.OBTENER_DIAGNOSTICO:
             return interpretar_diagnostico(resultado)
         if codigo in ACCIONES_SERVICIO:

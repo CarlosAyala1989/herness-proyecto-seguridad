@@ -320,17 +320,15 @@ def _datos_servidor(prefijo: str, numero: int) -> dict[str, object]:
 async def test_limita_rechazos_antes_de_verificar_y_auditar(
     contexto_integracion: ContextoIntegracion,
 ) -> None:
-    contexto_integracion.aplicacion.state.limitador_autenticacion = (
-        LimitadorIntentosAutenticacion(2, 60)
+    contexto_integracion.aplicacion.state.limitador_autenticacion = LimitadorIntentosAutenticacion(
+        2, 60
     )
     transporte = httpx.ASGITransport(app=contexto_integracion.aplicacion)
     async with httpx.AsyncClient(transport=transporte, base_url="http://pruebas") as cliente:
         for _ in range(2):
             respuesta = await cliente.get("/api/v1/servidores", auth=("desconocido", "incorrecta"))
             assert respuesta.status_code == 401
-        bloqueada = await cliente.get(
-            "/api/v1/servidores", auth=("desconocido", "incorrecta")
-        )
+        bloqueada = await cliente.get("/api/v1/servidores", auth=("desconocido", "incorrecta"))
         assert bloqueada.status_code == 429
         assert bloqueada.json()["codigo"] == "demasiados_intentos_autenticacion"
         assert bloqueada.headers["Retry-After"] == "60"

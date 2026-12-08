@@ -24,3 +24,6 @@ def configurar_logs(nivel: str) -> None:
     # Evita que bibliotecas externas registren direcciones, usuarios o comandos.
     logging.getLogger("asyncssh").setLevel(logging.WARNING)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("telegram").setLevel(logging.WARNING)
+    logging.getLogger("slack_bolt").setLevel(logging.WARNING)
+    logging.getLogger("slack_sdk").setLevel(logging.WARNING)

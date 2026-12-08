@@ -23,6 +23,10 @@ dependencies = [
     "uvicorn[standard]==0.52.4",
 ]
 
+[project.scripts]
+hermes = "aplicacion.comandos.hermes:principal"
+hermes-estudios = "aplicacion.comandos.estudios:principal"
+
 [project.optional-dependencies]
 desarrollo = [
     "httpx==0.28.1",
@@ -37,6 +41,9 @@ include = ["aplicacion*"]
 
 [tool.setuptools.package-data]
 "aplicacion.interfaces.telegram" = ["recursos/*.md"]
+"aplicacion.adaptadores.recursos" = ["*.py"]
+"aplicacion.recursos" = ["*.md"]
+"aplicacion.recursos.laboratorio_estudios" = ["Dockerfile", "*.conf", "*.md"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers -m 'not integracion'"

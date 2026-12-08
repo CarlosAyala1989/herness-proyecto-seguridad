@@ -3,6 +3,7 @@
 from base64 import b64decode
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from aplicacion.base_datos import crear_fabrica_sesiones, crear_motor_base_datos
 from aplicacion.comandos import configurar_instalacion as asistente_instalacion
+from aplicacion.conexiones.transporte_ssh import crear_transporte_ssh
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import (
     ErrorConflictoDatos,
@@ -23,6 +25,8 @@ from aplicacion.esquemas.acciones import (
     SolicitudEjecucionAccion,
     SolicitudEjecucionMultiple,
 )
+from aplicacion.interfaces.slack.bot import InterfazSlack
+from aplicacion.interfaces.telegram.bot import InterfazTelegram
 from aplicacion.interfaces.transporte_remoto import ResultadoEjecucionRemota
 from aplicacion.modelos.acceso import Rol, Usuario
 from aplicacion.modelos.enumeraciones import (
@@ -42,6 +46,9 @@ from aplicacion.servicios.gestor_identidades_mensajeria import (
 )
 from aplicacion.servicios.gestor_slack import GestorSlack
 from aplicacion.servicios.gestor_telegram import GestorTelegram
+from pruebas.integracion.test_transporte_ssh import _crear_configuracion, _crear_laboratorio_ssh
+from pruebas.unitarias.test_interfaz_slack import RespuestasSlack, _comando
+from pruebas.unitarias.test_interfaz_telegram import MensajeSimulado, _actualizacion, _contexto
 
 
 class TransporteTelegramSimulado:
@@ -396,6 +403,96 @@ async def test_autoriza_por_identificador_y_reutiliza_motor_comun(
     ]
     assert len(ejecuciones_multiples) == 2
     assert all(registro.canal is CanalAuditoria.TELEGRAM for registro in ejecuciones_multiples)
+
+
+@pytest.mark.integracion
+@pytest.mark.parametrize("canal", [CanalAuditoria.TELEGRAM, CanalAuditoria.SLACK])
+async def test_alta_desde_chat_privado_con_ssh_real(
+    contexto_telegram_integracion: ContextoTelegramIntegracion,
+    configuracion_pruebas: Configuracion,
+    tmp_path: Path,
+    canal: CanalAuditoria,
+) -> None:
+    base = contexto_telegram_integracion
+    nombre = f"{base.prefijo}-alta"
+    async with _crear_laboratorio_ssh(tmp_path) as laboratorio:
+        configuracion = _crear_configuracion(configuracion_pruebas, laboratorio)
+        configuracion.archivo_hosts_conocidos_ssh = tmp_path / "hosts_verificados"
+        configuracion.id_propietario_telegram = base.identificador_autorizado
+
+        def transporte(servidor):
+            return crear_transporte_ssh(servidor, configuracion)
+
+        if canal is CanalAuditoria.TELEGRAM:
+            gestor = GestorTelegram(base.fabrica_sesiones, transporte, configuracion)
+            interfaz = InterfazTelegram(gestor, configuracion, base.motor)
+
+            async def alta(huella: str, privado: bool = True) -> str:
+                mensaje = MensajeSimulado()
+                actualizacion = _actualizacion(
+                    mensaje,
+                    id_usuario=base.identificador_autorizado,
+                    tipo_conversacion="private" if privado else "group",
+                )
+                await interfaz.registrar_servidor(
+                    actualizacion,
+                    _contexto(
+                        nombre,
+                        "127.0.0.1",
+                        str(laboratorio.puerto),
+                        "usuario_prueba",
+                        "linux",
+                        "archivo:clave_cliente",
+                        huella,
+                    ),
+                )
+                return mensaje.respuestas[-1][0]
+
+        else:
+            gestor = GestorSlack(base.fabrica_sesiones, transporte, configuracion)
+            slack = InterfazSlack(gestor, configuracion)
+
+            async def alta(huella: str, privado: bool = True) -> str:
+                respuestas = RespuestasSlack()
+                comando = _comando(
+                    f"registrar_servidor {nombre} 127.0.0.1 {laboratorio.puerto} "
+                    f"usuario_prueba linux archivo:clave_cliente {huella}",
+                    "D012PRUEBA9" if privado else "C012PRUEBA9",
+                )
+                comando["team_id"], comando["user_id"] = base.identidad_slack.split(":")
+                await slack.recibir_comando(RespuestasSlack(), comando, respuestas)
+                assert respuestas.llamadas[-1]["response_type"] == "ephemeral"
+                return str(respuestas.llamadas[-1]["text"])
+
+        assert "solo atiende" in await alta(laboratorio.huella_host, privado=False)
+        assert "identidad del servidor" in await alta(f"SHA256:{'a' * 43}")
+        assert not configuracion.archivo_hosts_conocidos_ssh.exists()
+        assert "verificado y registrado" in await alta(laboratorio.huella_host)
+        assert "ya existe" in (await alta(laboratorio.huella_host)).lower()
+        if canal is CanalAuditoria.TELEGRAM:
+            inventario = await base.gestor_slack.consultar_servidores(base.identidad_slack, "alta")
+        else:
+            inventario = await base.gestor.consultar_servidores(base.identificador_autorizado, 901)
+        assert any(servidor.nombre == nombre for servidor in inventario)
+
+        async with base.fabrica_sesiones() as sesion:
+            servidor = await sesion.scalar(select(Servidor).where(Servidor.nombre == nombre))
+            assert servidor is not None
+            assert servidor.huella_clave_host == laboratorio.huella_host
+            registro = await sesion.scalar(
+                select(RegistroAuditoria).where(
+                    RegistroAuditoria.accion == "crear_servidor",
+                    RegistroAuditoria.id_recurso == servidor.id_servidor,
+                )
+            )
+            assert registro is not None and registro.canal is canal
+            usuario = await sesion.get(Usuario, registro.id_usuario)
+            rol = await sesion.scalar(select(Rol).where(Rol.nombre == "auditor"))
+            assert usuario is not None and rol is not None
+            usuario.roles = [rol]
+            await sesion.commit()
+
+        assert "No tiene permiso" in await alta(laboratorio.huella_host)
 
 
 @pytest.mark.integracion

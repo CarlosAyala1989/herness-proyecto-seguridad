@@ -23,6 +23,9 @@ class AdaptadorSistemaOperativo(Protocol):
 
     sistema_operativo: SistemaOperativo
     comando_deteccion: str
+    comando_listar_procesos: str
+    comando_listar_servicios: str
+    comando_listar_grupos: str
 
     def interpretar_deteccion(
         self,

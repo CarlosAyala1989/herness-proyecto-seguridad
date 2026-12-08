@@ -165,7 +165,8 @@ solo enviarán códigos y parámetros del catálogo, nunca texto para una shell.
   de actividad no enteros.
 - Cada acción usa un modelo Pydantic con campos adicionales prohibidos. Los
   identificadores, servicios, cuentas y grupos tienen contratos específicos y
-  acotados; ningún campo se convierte en una orden arbitraria.
+  acotados y no se interpretan como shell. La vía avanzada `ejecutar_comando_ssh`
+  es la excepción explícita: admite un script con permiso y confirmación propios.
 - `reiniciar_servidor` exige un permiso exclusivo y confirmación explícita. Se
   programa con un minuto de margen para evitar una desconexión instantánea.
 - Telegram solo acepta conversaciones privadas y resuelve cada interacción por
@@ -266,3 +267,39 @@ por número telefónico.
 Este flujo trata al anfitrión como otro servidor Linux del inventario. Así se
 prueba el recorrido completo localmente sin crear una excepción insegura para
 “ejecutar directamente” comandos recibidos por Telegram.
+
+## Interfaz de herramientas para IA
+
+`aplicacion.comandos.hermes` expone un CLI JSON con catálogo/esquemas, ejecución
+individual y múltiple y acceso al resto de la API. `servicios/cliente_api.py`
+autentica con un usuario Hermes desde un archivo privado. Las llamadas recorren
+los mismos permisos y auditoría de FastAPI; los chats conservan el acceso directo
+a los servicios. Codex, Antigravity y Kiro reciben el contexto de esa herramienta
+cuando está configurada, sin incluir el contenido de las credenciales.
+
+Las operaciones ampliadas se normalizan en `adaptadores/operaciones.py`; Linux
+usa un guion fijo de Python estándar y Windows guiones PowerShell codificados.
+La terminación exige identidad de inicio además de PID y confirmación. En Linux
+se señala por descriptor pidfd para evitar reutilización de PID. Los totales de
+capacidad permanecen en bytes en la API y se presentan en unidades binarias en chat.
+
+
+## Herramientas SSH efímeras de `/ia`
+
+`servicios/sesion_ia.py` abre un socket Unix privado y una capacidad por tarea,
+reautoriza al propietario en cada solicitud y delega en los servicios existentes.
+Las conexiones se comparten durante la tarea y se cierran al terminarla. La
+selección se copia al inicio como contexto, sin impedir destinos explícitos del
+inventario. No depende de la API HTTP ni de una contraseña adicional del agente.
+
+`recursos/sistema_ia.md` es la fuente común de instrucciones. El controlador
+prepara un espacio temporal y selecciona el mecanismo nativo de instrucciones de
+Codex, Antigravity o Kiro. Los nombres y registros remotos no forman parte de esas
+instrucciones de confianza. Los agentes conservan los permisos del usuario local;
+el espacio temporal y la capacidad no constituyen un sandbox del sistema operativo.
+
+La acción `ejecutar_comando_ssh` admite scripts explícitos de administración, con
+el permiso `ejecutar_comandos_ssh`, confirmación, límites y auditoría del hash. Las
+salidas no cero se representan como errores, incluyendo en ejecuciones múltiples.
+Esta acción avanzada amplía el catálogo; los campos de servicio, usuario y PID de
+las otras acciones mantienen sus validaciones cerradas.

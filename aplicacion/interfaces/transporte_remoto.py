@@ -35,8 +35,8 @@ class TransporteRemoto(Protocol):
     async def ejecutar_comando_controlado(
         self,
         comando: str,
-        tiempo_limite_segundos: float,
-        limite_salida_bytes: int,
+        tiempo_limite_segundos: float | None,
+        limite_salida_bytes: int | None,
     ) -> ResultadoEjecucionRemota:
         """Ejecuta un comando generado por una operación autorizada del backend."""
 

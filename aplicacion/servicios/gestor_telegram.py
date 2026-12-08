@@ -42,6 +42,7 @@ class GestorTelegram(GestorMensajeria):
         estado: str,
         modelo: str = "",
         esfuerzo: str = "",
+        proveedor: str = "codex",
     ) -> None:
         """Reautoriza al propietario administrador y audita sin prompts ni respuestas."""
         contexto = self.crear_contexto(identificador_externo, identificador_evento)
@@ -59,7 +60,7 @@ class GestorTelegram(GestorMensajeria):
                     else ResultadoAuditoria.DENEGADO
                 ),
                 detalle=(
-                    f"Estado={estado[:30]}; modelo={modelo[:100]}; esfuerzo={esfuerzo[:20]}."
+                    f"Estado={estado[:30]}; proveedor={proveedor[:20]}; modelo={modelo[:100]}; esfuerzo={esfuerzo[:20]}."
                     if administrador
                     else "IA requiere el rol administrador."
                 ),

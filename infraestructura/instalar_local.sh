@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instalación interactiva para Ubuntu 24.04. Ejecutar como usuario con sudo.
+# Instalación interactiva para Ubuntu 24.04 y Debian 12/13.
 set -Eeuo pipefail
 umask 077
 
@@ -9,7 +9,7 @@ trap 'printf "La instalación se detuvo en la línea %s. Corrige el problema y v
 if [[ "${1:-}" == "--help" ]]; then
     cat <<'AYUDA'
 Uso: bash instalar.sh
-Instala Hermes en Ubuntu 24.04 con systemd, desde esta carpeta.
+Instala Hermes en Ubuntu 24.04 o Debian 12/13 con systemd, desde esta carpeta.
 Ejecutar como usuario normal con sudo y una terminal interactiva.
 Solicita la contraseña del administrador y, opcionalmente, tokens de mensajería.
 Conserva .env, claves SSH y datos existentes al repetir la instalación.
@@ -22,7 +22,10 @@ fi
 [[ -f /etc/os-release ]] || fallar 'No se pudo identificar el sistema operativo.'
 # Archivo del sistema, no configuración del proyecto.
 source /etc/os-release
-[[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 24.04 ]] || fallar 'El instalador admite Ubuntu 24.04.'
+case "${ID:-}:${VERSION_ID:-}" in
+    ubuntu:24.04|debian:12|debian:13) ;;
+    *) fallar 'El instalador admite Ubuntu 24.04 y Debian 12/13.' ;;
+esac
 [[ -d /run/systemd/system ]] || fallar 'Se requiere systemd en ejecución.'
 command -v sudo >/dev/null || fallar 'Instala sudo y autoriza tu usuario antes de continuar.'
 
@@ -47,33 +50,70 @@ done
 printf '\nInstalando Hermes en %s para el usuario %s.\n' "$HERMES_RUTA" "$HERMES_USUARIO"
 sudo -v
 
-# No sustituir una instalación existente de Docker CE por los paquetes de Ubuntu.
-HERMES_PAQUETES=(python3.12 python3.12-venv ca-certificates curl)
+# Conservar el motor Docker existente y asegurar que Compose esté disponible para systemd.
+HERMES_PAQUETES=(ca-certificates curl)
+if [[ "$ID" == ubuntu ]]; then
+    HERMES_PAQUETES+=(python3.12 python3.12-venv)
+elif [[ ! -d .venv ]]; then
+    HERMES_PAQUETES+=(python3-venv)
+fi
 if ! command -v docker >/dev/null; then
-    HERMES_PAQUETES+=(docker.io docker-compose-v2)
-elif ! docker compose version >/dev/null 2>&1; then
-    if [[ "$(dpkg-query -W -f='${Status}' docker-ce-cli 2>/dev/null || true)" == 'install ok installed' ]]; then
-        HERMES_PAQUETES+=(docker-compose-plugin)
-    else
-        HERMES_PAQUETES+=(docker-compose-v2)
-    fi
+    HERMES_PAQUETES+=(docker.io)
+    if [[ "$ID:$VERSION_ID" == debian:13 ]]; then HERMES_PAQUETES+=(docker-cli); fi
 fi
 sudo apt-get update
+HERMES_COMPOSE_BINARIO=false
+if ! sudo docker compose version >/dev/null 2>&1; then
+    if [[ "$(dpkg-query -W -f='${Status}' docker-ce-cli 2>/dev/null || true)" == 'install ok installed' ]]; then
+        if apt-cache show docker-compose-plugin >/dev/null 2>&1; then
+            HERMES_PAQUETES+=(docker-compose-plugin)
+        else
+            HERMES_COMPOSE_BINARIO=true
+        fi
+    elif [[ "$ID" == ubuntu ]]; then
+        HERMES_PAQUETES+=(docker-compose-v2)
+    elif [[ "$VERSION_ID" == 13 ]]; then
+        HERMES_PAQUETES+=(docker-compose)
+    else
+        HERMES_COMPOSE_BINARIO=true
+    fi
+fi
 sudo apt-get install -y "${HERMES_PAQUETES[@]}"
+if [[ "$HERMES_COMPOSE_BINARIO" == true ]]; then
+    # Debian 12 empaqueta Compose v1, que no admite «docker compose up --wait».
+    case "$(dpkg --print-architecture)" in
+        amd64) arquitectura=x86_64; huella=2f61856d1b8c9de29ffdaedaa1c6d0a5fc5c79da45068f1f4310feed8d3a3f61 ;;
+        arm64) arquitectura=aarch64; huella=c86efb0d6347b72af6690f06fbd30ed17023fe67e23e28647cacb4b3f6bfb451 ;;
+        *) fallar 'Instala un complemento Docker Compose v2 compatible con tu arquitectura.' ;;
+    esac
+    complemento="$HERMES_UNIDADES/docker-compose"
+    curl --fail --silent --show-error --location --retry 3 \
+        "https://github.com/docker/compose/releases/download/v2.26.1/docker-compose-linux-$arquitectura" \
+        --output "$complemento"
+    printf '%s  %s\n' "$huella" "$complemento" | sha256sum --check --status ||
+        fallar 'No coincide la suma SHA-256 del complemento Docker Compose.'
+    sudo install -D -m 755 "$complemento" /usr/local/lib/docker/cli-plugins/docker-compose
+fi
 sudo systemctl enable --now docker.service
-HERMES_DOCKER=(sudo docker)
-if docker info >/dev/null 2>&1; then HERMES_DOCKER=(docker); fi
-"${HERMES_DOCKER[@]}" compose version >/dev/null
+sudo docker compose version >/dev/null
 
-/usr/bin/python3.12 -c 'import ctypes'
-if [[ ! -d .venv ]]; then /usr/bin/python3.12 -m venv .venv; fi
-.venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 12), "Se requiere un entorno virtual Python 3.12"'
+if [[ ! -d .venv ]]; then
+    if [[ "$ID" == ubuntu ]]; then
+        /usr/bin/python3.12 -m venv .venv
+    else
+        # Usar un Python 3.12 aislado sin reemplazar el intérprete de Debian.
+        /usr/bin/python3 -m venv "$HERMES_UNIDADES/uv"
+        "$HERMES_UNIDADES/uv/bin/python" -m pip install --only-binary=:all: 'uv==0.10.9'
+        "$HERMES_UNIDADES/uv/bin/uv" --no-config venv --managed-python --python 3.12 --seed .venv
+    fi
+fi
+.venv/bin/python -c 'import ctypes, sys; assert sys.version_info[:2] == (3, 12), "Se requiere un entorno virtual Python 3.12"'
 .venv/bin/python -m pip install --upgrade pip
 .venv/bin/python -m pip install -e .
 .venv/bin/python -m aplicacion.comandos.configurar_instalacion --configuracion
 HERMES_PUERTO_API=$(.venv/bin/python -m aplicacion.comandos.configurar_instalacion --puerto-api)
 
-HERMES_COMPOSE=("${HERMES_DOCKER[@]}" compose --env-file .env -f infraestructura/compose.yaml)
+HERMES_COMPOSE=(sudo docker compose --env-file .env -f infraestructura/compose.yaml)
 "${HERMES_COMPOSE[@]}" up -d --wait --wait-timeout 180
 
 # Detener solo las unidades de esta instalación antes de migrar el esquema.
@@ -185,4 +225,4 @@ done <<< "$HERMES_SERVICIOS"
 printf '\nHermes instalado. API local: http://127.0.0.1:%s/documentacion\n' "$HERMES_PUERTO_API"
 printf 'Estado: sudo systemctl status hermes-api\nRegistros: sudo journalctl -u hermes-telegram -f\n'
 printf 'Conserva esta carpeta: los servicios se ejecutan desde ella.\n'
-printf 'Falta registrar tus servidores y preparar sus claves SSH y hosts conocidos; consulta documentacion/instalacion_automatica.md.\n'
+printf 'Para registrar servidores: .venv/bin/python -m aplicacion.comandos.registrar_servidor\n'

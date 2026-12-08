@@ -2,25 +2,16 @@
 
 import asyncio
 import json
-import os
 import re
-import signal
-from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from aplicacion.configuracion import Configuracion
+from aplicacion.servicios.procesos_ia import entorno_cli, terminar_proceso
 
-
-class ErrorCodexLocal(Exception):
-    """Fallo comunicable sin volcar la salida interna del CLI ni sus secretos."""
-
-
-@dataclass(frozen=True)
-class ModeloCodex:
-    identificador: str
-    nombre: str
-    esfuerzos: tuple[str, ...]
+# Conserva los nombres públicos usados por integraciones anteriores.
+from aplicacion.servicios.tipos_ia import ErrorIALocal as ErrorCodexLocal
+from aplicacion.servicios.tipos_ia import ModeloIA as ModeloCodex
 
 
 class CodexLocal:
@@ -34,17 +25,6 @@ class CodexLocal:
     def ocupado(self) -> bool:
         return self._ocupado
 
-    @staticmethod
-    def _entorno() -> dict[str, str]:
-        # La autenticación sigue en CODEX_HOME; el hijo no necesita tokens de Hermes
-        # ni identificadores internos de la conversación que arrancó el servicio.
-        return {
-            clave: valor
-            for clave, valor in os.environ.items()
-            if not clave.startswith("HERMES_")
-            and (not clave.startswith("CODEX_") or clave == "CODEX_HOME")
-        }
-
     async def _consultar(self, *argumentos: str) -> bytes:
         proceso = None
         try:
@@ -54,7 +34,7 @@ class CodexLocal:
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.DEVNULL,
-                env=self._entorno(),
+                env=entorno_cli(),
                 start_new_session=True,
             )
             salida, _ = await asyncio.wait_for(proceso.communicate(), timeout=30)
@@ -69,7 +49,7 @@ class CodexLocal:
             ) from error
         finally:
             if proceso is not None and proceso.returncode is None:
-                await self._terminar(proceso)
+                await terminar_proceso(proceso)
 
     async def listar_modelos(self) -> list[ModeloCodex]:
         await self._consultar("login", "status")
@@ -99,26 +79,16 @@ class CodexLocal:
                 "La versión de Codex no devuelve un catálogo compatible de modelos."
             ) from error
 
-    @staticmethod
-    async def _terminar(proceso: asyncio.subprocess.Process) -> None:
-        try:
-            os.killpg(proceso.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            await proceso.wait()
-            return
-        try:
-            await asyncio.wait_for(proceso.wait(), timeout=5)
-        except TimeoutError:
-            pass
-        finally:
-            # Un hijo puede ignorar SIGTERM aunque el proceso Codex ya haya salido.
-            try:
-                os.killpg(proceso.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            await proceso.wait()
-
-    async def ejecutar(self, modelo: ModeloCodex, esfuerzo: str, instruccion: str) -> str:
+    async def ejecutar(
+        self,
+        modelo: ModeloCodex,
+        esfuerzo: str,
+        instruccion: str,
+        *,
+        contexto: str = "",
+        instrucciones_sistema: str = "",
+        directorio: Path | None = None,
+    ) -> str:
         if esfuerzo not in modelo.esfuerzos:
             raise ErrorCodexLocal("El esfuerzo no está disponible para ese modelo.")
         if not instruccion.strip() or len(instruccion) > 16_000:
@@ -132,6 +102,11 @@ class CodexLocal:
         try:
             with TemporaryDirectory(prefix="hermes-codex-") as temporal:
                 destino = Path(temporal) / "respuesta.txt"
+                opciones_sistema = (
+                    ("--config", "developer_instructions=" + json.dumps(instrucciones_sistema))
+                    if instrucciones_sistema
+                    else ()
+                )
                 proceso = await asyncio.create_subprocess_exec(
                     self.configuracion.ejecutable_codex,
                     "exec",
@@ -145,24 +120,25 @@ class CodexLocal:
                     "--config",
                     f'model_reasoning_effort="{esfuerzo}"',
                     "--cd",
-                    str(self.configuracion.directorio_trabajo_ia),
+                    str(directorio or self.configuracion.directorio_trabajo_ia),
+                    *opciones_sistema,
                     "--output-last-message",
                     str(destino),
                     "-",
                     stdin=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.DEVNULL,
                     stderr=asyncio.subprocess.DEVNULL,
-                    env=self._entorno(),
+                    env=entorno_cli(),
                     start_new_session=True,
                 )
                 try:
                     await asyncio.wait_for(
-                        proceso.communicate(input=instruccion.encode("utf-8")),
+                        proceso.communicate(input=(contexto + instruccion).encode("utf-8")),
                         timeout=self.configuracion.tiempo_limite_ia_segundos,
                     )
                 finally:
                     if proceso.returncode is None:
-                        await self._terminar(proceso)
+                        await terminar_proceso(proceso)
                 if proceso.returncode:
                     raise ErrorCodexLocal(
                         "Codex terminó con un error. Comprueba autenticación, cuota y compatibilidad del modelo desde la terminal."

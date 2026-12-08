@@ -14,6 +14,7 @@ from uuid import uuid4
 from pydantic import ValidationError
 from slack_bolt.async_app import AsyncApp
 
+from aplicacion.adaptadores.operaciones import ACCIONES_OPERACION
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import ErrorHermes, ErrorIdentidadMensajeriaNoAutorizada
 from aplicacion.esquemas.acciones import (
@@ -29,7 +30,23 @@ from aplicacion.interfaces.formateo_usuarios import (
     formatear_listado_usuarios,
     formatear_mutacion_usuario,
 )
-from aplicacion.modelos.enumeraciones import SistemaOperativo
+from aplicacion.interfaces.operaciones import (
+    COMANDOS_OPERACION,
+    dividir_texto,
+    formatear_monitoreo,
+    formatear_operacion,
+    interpretar_operacion_chat,
+    interpretar_umbrales,
+    resumir_operacion,
+)
+from aplicacion.interfaces.registro_servidores import (
+    ARGUMENTOS_REGISTRO,
+    EJEMPLO_REGISTRO,
+    AltaPendiente,
+    interpretar_registro,
+    interpretar_registro_simple,
+)
+from aplicacion.modelos.enumeraciones import EstadoAlerta, SistemaOperativo
 from aplicacion.servicios.gestor_identidades_mensajeria import (
     construir_identificador_slack,
 )
@@ -44,6 +61,7 @@ MAX_ESTADOS_SLACK = 5_000
 TIEMPO_RETENCION_ESTADO_SEGUNDOS = 3_600
 MAX_ID_SERVIDOR = 9_223_372_036_854_775_807
 MAX_ID_PROCESO = 4_194_304
+PEDIR_CONTRASENA = "Envía /hermes clave_servidor seguido de la contraseña SSH."
 
 ResponderSlack = Callable[..., Awaitable[Any]]
 
@@ -93,7 +111,8 @@ class EstadoUsuarioSlack:
     """Estado efímero acotado por espacio de trabajo y usuario."""
 
     seleccion: SeleccionServidores | None = None
-    confirmacion: ConfirmacionSlack | ConfirmacionDespliegueSlack | None = None
+    confirmacion: ConfirmacionSlack | ConfirmacionDespliegueSlack | AltaPendiente | None = None
+    alta: AltaPendiente | None = None
     solicitudes_recientes: deque[float] = field(default_factory=deque)
     ultimo_uso: float = field(default_factory=monotonic)
 
@@ -246,7 +265,7 @@ class InterfazSlack(CanalMensajeria):
     def _texto_ayuda() -> str:
         return (
             "Uso: /hermes <subcomando> [parámetros]\n"
-            "ayuda · servidores · grupos · seleccionar <id> · "
+            "ayuda · servidores · registrar_servidor · grupos · seleccionar <id> · "
             "seleccionar_grupo <id> · seleccionar_todos · seleccion\n"
             "diagnostico · identidad · proceso <id> · servicio <nombre>\n"
             "iniciar_servicio <nombre> · detener_servicio <nombre> · "
@@ -256,7 +275,9 @@ class InterfazSlack(CanalMensajeria):
             "eliminar_usuario <cuenta> · archivo_info <ruta> · "
             "descargar_archivo <ruta> · aplicaciones · estado_aplicacion <id> · "
             "desplegar <id> <versión> <ruta> · "
-            "revertir_despliegue <id_app> <id_despliegue> · reiniciar · cancelar"
+            "revertir_despliegue <id_app> <id_despliegue> · reiniciar · cancelar\n"
+            "capacidad · procesos [limite] · detener_proceso <pid> <identidad_inicio> [forzar] · "
+            "puertos · servicios_fallidos · eventos · alertas [activa|recuperada|todas] · monitoreo [cpu ram disco [servicios...]]"
         )
 
     async def recibir_comando(
@@ -282,6 +303,11 @@ class InterfazSlack(CanalMensajeria):
         estado = await self._autorizar(solicitud, respond)
         if estado is None:
             return
+        if subcomando == "clave_servidor":
+            partes_clave = texto.lstrip().split(maxsplit=1)
+            contrasena = partes_clave[1] if len(partes_clave) == 2 else ""
+            await self._recibir_contrasena_ssh(contrasena, solicitud, estado, respond)
+            return
         await self._despachar(subcomando, argumentos, solicitud, estado, respond)
 
     async def _despachar(
@@ -296,6 +322,8 @@ class InterfazSlack(CanalMensajeria):
             await self._responder(responder, self._texto_ayuda())
         elif subcomando == "servidores" and not argumentos:
             await self._mostrar_servidores(solicitud, responder)
+        elif subcomando == "registrar_servidor":
+            await self._registrar_servidor(argumentos, solicitud, estado, responder)
         elif subcomando == "grupos" and not argumentos:
             await self._mostrar_grupos(solicitud, responder)
         elif subcomando == "seleccionar":
@@ -306,6 +334,73 @@ class InterfazSlack(CanalMensajeria):
             await self._seleccionar_todos(solicitud, estado, responder)
         elif subcomando == "seleccion" and not argumentos:
             await self._mostrar_seleccion(solicitud, estado, responder)
+        elif subcomando in {"alertas", "monitoreo"}:
+            try:
+                if subcomando == "monitoreo" and argumentos:
+                    datos = interpretar_umbrales(argumentos)
+                    seleccion = estado.seleccion
+                    if (
+                        seleccion is None
+                        or seleccion.ids_servidores is None
+                        or len(seleccion.ids_servidores) != 1
+                    ):
+                        await self._responder(
+                            responder, "Selecciona un solo servidor para configurar sus umbrales."
+                        )
+                        return
+                    await self._gestor.configurar_monitoreo(
+                        solicitud.identidad_externa,
+                        solicitud.identificador_solicitud,
+                        seleccion.ids_servidores[0],
+                        datos,
+                    )
+                    await self._responder(
+                        responder,
+                        "Política de monitoreo guardada. Requiere el proceso de monitoreo y un destino suscrito activos.",
+                    )
+                    return
+                if len(argumentos) > 1 or (
+                    argumentos and argumentos[0] not in {"activa", "recuperada", "todas"}
+                ):
+                    raise ValueError("filtro no válido")
+                filtro = argumentos[0] if argumentos else "activa"
+                registros = await self._gestor.consultar_monitoreo(
+                    solicitud.identidad_externa,
+                    solicitud.identificador_solicitud,
+                    configuraciones=subcomando == "monitoreo",
+                    estado=None if filtro == "todas" else EstadoAlerta(filtro),
+                )
+                for parte in dividir_texto(
+                    formatear_monitoreo(registros, subcomando == "monitoreo"), LIMITE_MENSAJE_SLACK
+                ):
+                    await self._responder(responder, parte)
+            except (ValueError, ValidationError):
+                await self._responder(
+                    responder,
+                    "Uso: /hermes alertas [activa|recuperada|todas] o /hermes monitoreo [cpu ram disco [servicios...]].",
+                )
+            except ErrorHermes as error:
+                await self._responder(responder, error.mensaje)
+        elif subcomando in COMANDOS_OPERACION:
+            try:
+                codigo, datos, sensible = interpretar_operacion_chat(subcomando, argumentos)
+            except (ValueError, ErrorHermes):
+                await self._responder(
+                    responder,
+                    f"Uso correcto: /hermes {subcomando} {COMANDOS_OPERACION[subcomando][1]}",
+                )
+                return
+            if sensible:
+                await self._solicitar_accion_sensible(
+                    solicitud,
+                    estado,
+                    codigo,
+                    datos,
+                    f"detener el proceso {datos.parametros['id_proceso']} (forzado: {datos.parametros['forzar']})",
+                    responder,
+                )
+            else:
+                await self._ejecutar_accion(solicitud, estado, codigo, datos, responder)
         elif subcomando in {"diagnostico", "identidad"} and not argumentos:
             codigo = "obtener_diagnostico" if subcomando == "diagnostico" else "obtener_identidad"
             await self._ejecutar_accion(
@@ -383,8 +478,9 @@ class InterfazSlack(CanalMensajeria):
                 responder,
             )
         elif subcomando == "cancelar" and not argumentos:
-            habia_confirmacion = estado.confirmacion is not None
+            habia_confirmacion = estado.confirmacion is not None or estado.alta is not None
             estado.confirmacion = None
+            estado.alta = None
             texto = (
                 "Confirmación cancelada."
                 if habia_confirmacion
@@ -592,7 +688,7 @@ class InterfazSlack(CanalMensajeria):
                 responder, f"No se puede solicitar el despliegue: {error.mensaje}"
             )
             return
-        await self._crear_confirmacion_despliegue(
+        await self._crear_confirmacion(
             estado,
             ConfirmacionDespliegueSlack(
                 operacion="desplegar",
@@ -637,7 +733,7 @@ class InterfazSlack(CanalMensajeria):
         except ErrorHermes as error:
             await self._responder(responder, f"No se puede solicitar la reversión: {error.mensaje}")
             return
-        await self._crear_confirmacion_despliegue(
+        await self._crear_confirmacion(
             estado,
             ConfirmacionDespliegueSlack(
                 operacion="revertir",
@@ -651,10 +747,10 @@ class InterfazSlack(CanalMensajeria):
             responder,
         )
 
-    async def _crear_confirmacion_despliegue(
+    async def _crear_confirmacion(
         self,
         estado: EstadoUsuarioSlack,
-        confirmacion: ConfirmacionDespliegueSlack,
+        confirmacion: ConfirmacionDespliegueSlack | AltaPendiente,
         descripcion: str,
         responder: ResponderSlack,
     ) -> None:
@@ -688,7 +784,7 @@ class InterfazSlack(CanalMensajeria):
         ]
         await self._responder(
             responder,
-            "Confirma la operación de aplicación.",
+            f"¿Confirmas {descripcion}?",
             blocks=bloques,
         )
 
@@ -715,6 +811,95 @@ class InterfazSlack(CanalMensajeria):
             for servidor in servidores
         ]
         await self._responder(responder, "Servidores activos:\n" + "\n".join(lineas))
+
+    async def _registrar_servidor(
+        self,
+        argumentos: list[str],
+        solicitud: SolicitudSlack,
+        estado: EstadoUsuarioSlack,
+        responder: ResponderSlack,
+    ) -> None:
+        estado.alta = None
+        if isinstance(estado.confirmacion, AltaPendiente):
+            estado.confirmacion = None
+        try:
+            if len(argumentos) == 4:
+                datos = interpretar_registro_simple(argumentos)
+                alta = await self._gestor.iniciar_registro(
+                    solicitud.identidad_externa, solicitud.identificador_solicitud, datos
+                )
+                pendiente = AltaPendiente(
+                    alta, secrets.token_hex(8), self._vence_alta(), alta.conocida
+                )
+                estado.alta = pendiente
+                if alta.conocida:
+                    await self._responder(responder, PEDIR_CONTRASENA)
+                else:
+                    await self._crear_confirmacion(
+                        estado,
+                        pendiente,
+                        f"confiar en {datos.direccion} tras comprobar su huella "
+                        f"{alta.datos.huella_clave_host}",
+                        responder,
+                    )
+                return
+            datos = interpretar_registro(argumentos)
+            servidor = await self._gestor.registrar_servidor(
+                solicitud.identidad_externa, solicitud.identificador_solicitud, datos
+            )
+        except ValueError:
+            await self._responder(
+                responder,
+                f"/hermes registrar_servidor {ARGUMENTOS_REGISTRO}\n"
+                f"Ejemplo /hermes registrar_servidor {EJEMPLO_REGISTRO}\n"
+                "Luego te pediré la contraseña SSH.",
+            )
+            return
+        except ErrorHermes as error:
+            await self._responder(responder, f"No fue posible registrar: {error.mensaje}")
+            return
+        await self._responder(
+            responder,
+            f"Servidor {servidor.nombre} verificado y registrado con ID {servidor.id_servidor}. "
+            f"Usa /hermes seleccionar {servidor.id_servidor}.",
+        )
+
+    def _vence_alta(self) -> float:
+        return monotonic() + self._configuracion.tiempo_confirmacion_slack_segundos
+
+    async def _recibir_contrasena_ssh(
+        self,
+        contrasena: str,
+        solicitud: SolicitudSlack,
+        estado: EstadoUsuarioSlack,
+        responder: ResponderSlack,
+    ) -> None:
+        pendiente = estado.alta
+        if pendiente is None or pendiente.vence_en < monotonic():
+            estado.alta = None
+            await self._responder(responder, "Primero usa /hermes registrar_servidor.")
+            return
+        if not pendiente.confirmada:
+            await self._responder(responder, "Confirma primero la identidad del servidor.")
+            return
+        if not contrasena:
+            await self._responder(responder, PEDIR_CONTRASENA)
+            return
+        estado.alta = None
+        try:
+            servidor = await self._gestor.finalizar_registro(
+                solicitud.identidad_externa,
+                solicitud.identificador_solicitud,
+                pendiente.ssh,
+                contrasena,
+            )
+        except ErrorHermes as error:
+            await self._responder(responder, f"No fue posible registrar: {error.mensaje}")
+            return
+        await self._responder(
+            responder,
+            f"Servidor {servidor.nombre} registrado. Usa /hermes seleccionar {servidor.id_servidor}.",
+        )
 
     async def _mostrar_grupos(
         self,
@@ -1035,7 +1220,13 @@ class InterfazSlack(CanalMensajeria):
                     codigo_accion,
                     datos,
                 )
-                if resultado.accion.value == "listar_usuarios_sistema":
+                if resultado.accion in ACCIONES_OPERACION:
+                    texto = f"Servidor: {resultado.nombre_servidor}\n" + formatear_operacion(
+                        resultado.accion.value, resultado.datos
+                    )
+                    for parte in dividir_texto(texto, LIMITE_MENSAJE_SLACK):
+                        await self._responder(responder, parte)
+                elif resultado.accion.value == "listar_usuarios_sistema":
                     for texto in formatear_listado_usuarios(
                         resultado.nombre_servidor,
                         resultado.sistema_operativo,
@@ -1124,6 +1315,10 @@ class InterfazSlack(CanalMensajeria):
             nombre = elemento.nombre_servidor or f"id {elemento.id_servidor}"
             if elemento.estado == "error":
                 linea = f"ERROR · {nombre}: {elemento.mensaje_error}"
+            elif resultado.accion in ACCIONES_OPERACION and elemento.datos:
+                linea = f"OK · {nombre}: " + resumir_operacion(
+                    resultado.accion.value, elemento.datos
+                )
             elif resultado.accion.value == "listar_usuarios_sistema" and elemento.datos:
                 linea = f"OK · {nombre}: {elemento.datos.get('total_usuarios', 0)} usuario(s)"
             elif resultado.accion.value.endswith("usuario_sistema") and elemento.datos:
@@ -1277,7 +1472,6 @@ class InterfazSlack(CanalMensajeria):
         if estado is None:
             return
         pendiente = estado.confirmacion
-        estado.confirmacion = None
         if (
             pendiente is None
             or monotonic() > pendiente.vence_en
@@ -1288,6 +1482,16 @@ class InterfazSlack(CanalMensajeria):
                 "La confirmación no es válida o ha caducado.",
                 replace_original=True,
             )
+            return
+        estado.confirmacion = None
+        if isinstance(pendiente, AltaPendiente):
+            if id_accion == "hermes_cancelar":
+                estado.alta = None
+                await self._responder(respond, "Alta cancelada.", replace_original=True)
+            else:
+                pendiente.confirmada = True
+                pendiente.vence_en = self._vence_alta()
+                await self._responder(respond, PEDIR_CONTRASENA, replace_original=True)
             return
         if id_accion == "hermes_cancelar":
             await self._responder(respond, "Operación cancelada.", replace_original=True)

@@ -208,12 +208,25 @@ async def listar_despliegues(
     *,
     desplazamiento: int,
     limite: int,
+    solo_revertibles: bool = False,
 ) -> list[DespliegueAplicacion]:
-    await obtener_aplicacion(sesion, id_aplicacion)
+    aplicacion = await obtener_aplicacion(sesion, id_aplicacion)
+    consulta = select(DespliegueAplicacion).where(
+        DespliegueAplicacion.id_aplicacion_administrada == id_aplicacion
+    )
+    if solo_revertibles:
+        if (
+            not aplicacion.servidor.activo
+            or not aplicacion.activo
+            or not aplicacion.plantilla.activo
+        ):
+            return []
+        consulta = consulta.where(
+            DespliegueAplicacion.version == aplicacion.version_actual,
+            DespliegueAplicacion.estado == EstadoDespliegue.COMPLETADO,
+        )
     consulta = (
-        select(DespliegueAplicacion)
-        .where(DespliegueAplicacion.id_aplicacion_administrada == id_aplicacion)
-        .order_by(DespliegueAplicacion.id_despliegue_aplicacion.desc())
+        consulta.order_by(DespliegueAplicacion.id_despliegue_aplicacion.desc())
         .offset(desplazamiento)
         .limit(limite)
     )

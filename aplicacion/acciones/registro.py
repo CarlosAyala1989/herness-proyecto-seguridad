@@ -16,6 +16,13 @@ class CodigoAccion(StrEnum):
     CONSULTAR_PROCESO = "consultar_proceso"
     REINICIAR_SERVIDOR = "reiniciar_servidor"
     OBTENER_DIAGNOSTICO = "obtener_diagnostico"
+    OBTENER_CAPACIDAD = "obtener_capacidad"
+    LISTAR_PROCESOS = "listar_procesos"
+    DETENER_PROCESO = "detener_proceso"
+    CONSULTAR_RED = "consultar_red"
+    LISTAR_SERVICIOS_FALLIDOS = "listar_servicios_fallidos"
+    CONSULTAR_EVENTOS = "consultar_eventos"
+    EJECUTAR_COMANDO_SSH = "ejecutar_comando_ssh"
     CONSULTAR_SERVICIO = "consultar_servicio"
     INICIAR_SERVICIO = "iniciar_servicio"
     DETENER_SERVICIO = "detener_servicio"
@@ -52,6 +59,33 @@ class ParametrosServicio(ParametrosAccion):
         max_length=128,
         pattern=r"^[A-Za-z0-9][A-Za-z0-9_.@-]{0,127}$",
     )
+
+
+class ParametrosListado(ParametrosAccion):
+    limite: int = Field(default=30, ge=1, le=100, strict=True)
+
+
+class ParametrosDetenerProceso(ParametrosAccion):
+    """La identidad de inicio evita actuar sobre un PID que haya sido reutilizado."""
+
+    id_proceso: int = Field(ge=2, le=4_194_304, strict=True)
+    identidad_inicio: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9:._-]+$")
+    forzar: bool = Field(default=False, strict=True)
+
+
+class ParametrosComandoSSH(ParametrosAccion):
+    """Script explícito para administración avanzada de un servidor registrado."""
+
+    comando: str = Field(min_length=1, max_length=16_000)
+    tiempo_limite_segundos: int = Field(default=30, ge=1, le=300, strict=True)
+    limite_salida_bytes: int = Field(default=32_768, ge=1_024, le=65_536, strict=True)
+
+    @field_validator("comando")
+    @classmethod
+    def validar_comando(cls, valor: str) -> str:
+        if not valor.strip() or "\x00" in valor:
+            raise ValueError("El comando debe contener texto y no admite NUL.")
+        return valor
 
 
 class ParametrosNombreUsuarioSistema(ParametrosAccion):
@@ -260,6 +294,62 @@ _ACCIONES = {
         codigo_permiso_cuenta_protegida="gestionar_usuarios_protegidos",
     ),
 }
+
+
+for _codigo, _descripcion, _permiso, _confirmacion, _parametros in (
+    (
+        CodigoAccion.EJECUTAR_COMANDO_SSH,
+        "Ejecutar un script explícito por SSH sobre un servidor registrado; requiere permiso avanzado y confirmación.",
+        "ejecutar_comandos_ssh",
+        True,
+        ParametrosComandoSSH,
+    ),
+    (
+        CodigoAccion.OBTENER_CAPACIDAD,
+        "Consultar CPU, RAM total/disponible, swap y capacidad de discos y volúmenes.",
+        "consultar_diagnostico",
+        False,
+        ParametrosSinCampos,
+    ),
+    (
+        CodigoAccion.LISTAR_PROCESOS,
+        "Listar procesos por RAM, con PID e identidad de inicio para su gestión.",
+        "ejecutar_acciones_lectura",
+        False,
+        ParametrosListado,
+    ),
+    (
+        CodigoAccion.DETENER_PROCESO,
+        "Enviar terminación al proceso exacto; forzar exige indicarlo explícitamente.",
+        "gestionar_procesos",
+        True,
+        ParametrosDetenerProceso,
+    ),
+    (
+        CodigoAccion.CONSULTAR_RED,
+        "Consultar puertos TCP y UDP en escucha.",
+        "consultar_diagnostico",
+        False,
+        ParametrosListado,
+    ),
+    (
+        CodigoAccion.LISTAR_SERVICIOS_FALLIDOS,
+        "Consultar servicios fallidos o automáticos detenidos.",
+        "consultar_servicios",
+        False,
+        ParametrosListado,
+    ),
+    (
+        CodigoAccion.CONSULTAR_EVENTOS,
+        "Consultar eventos recientes del sistema (pueden contener información sensible).",
+        "consultar_registros",
+        False,
+        ParametrosListado,
+    ),
+):
+    _ACCIONES[_codigo] = DefinicionAccion(
+        _codigo, _descripcion, _permiso, _confirmacion, _parametros
+    )
 
 
 def obtener_definicion_accion(codigo: str) -> DefinicionAccion:

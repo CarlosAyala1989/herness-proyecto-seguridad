@@ -21,7 +21,7 @@ from aplicacion.modelos.monitoreo import (
     ServicioCriticoMonitoreo,
     SuscripcionAlerta,
 )
-from aplicacion.servicios.auditoria import preparar_registro_auditoria
+from aplicacion.servicios.auditoria import ContextoAuditoria, preparar_registro_auditoria
 from aplicacion.servicios.gestor_inventario import obtener_servidor
 from aplicacion.servicios.persistencia import confirmar_transaccion
 
@@ -53,7 +53,8 @@ async def guardar_configuracion_monitoreo(
     id_servidor: int,
     datos: ConfigurarMonitoreoServidor,
     usuario: Usuario,
-    solicitud: Request,
+    solicitud: Request | None,
+    contexto_auditoria: ContextoAuditoria | None = None,
 ) -> ConfiguracionMonitoreoRespuesta:
     """Crea o reemplaza umbrales y servicios en una transacción auditada."""
 
@@ -102,6 +103,7 @@ async def guardar_configuracion_monitoreo(
         id_recurso=id_servidor,
         resultado=ResultadoAuditoria.EXITO,
         solicitud=solicitud,
+        contexto=contexto_auditoria,
         detalle="Configuración de monitoreo actualizada.",
     )
     await confirmar_transaccion(sesion, "No fue posible guardar la configuración de monitoreo.")

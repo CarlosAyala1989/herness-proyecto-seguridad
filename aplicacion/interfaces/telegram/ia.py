@@ -5,10 +5,13 @@ import logging
 import secrets
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import dataclass
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import monotonic
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
 from telegram.ext import (
     Application,
     CallbackContext,
@@ -20,12 +23,28 @@ from telegram.ext import (
 
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import ErrorHermes
-from aplicacion.servicios.codex_local import CodexLocal, ErrorCodexLocal, ModeloCodex
+from aplicacion.esquemas.acciones import SeleccionServidores
 from aplicacion.servicios.gestor_telegram import GestorTelegram
+from aplicacion.servicios.ia_local import PROVEEDORES_IA, IALocal
+from aplicacion.servicios.instrucciones_ia import (
+    construir_instrucciones_sistema,
+    preparar_espacio_agente,
+)
+from aplicacion.servicios.sesion_ia import SesionHerramientasIA
+from aplicacion.servicios.tipos_ia import ErrorIALocal, ModeloIA
 
 registrador = logging.getLogger(__name__)
 CLAVE_IA = "configuracion_ia"
 CLAVE_MENU_IA = "menu_ia"
+
+
+@dataclass
+class MenuIA:
+    nonce: str
+    creado: float
+    proveedores: tuple[str, ...] = ()
+    modelos: tuple[ModeloIA, ...] = ()
+    modelo: ModeloIA | None = None
 
 
 class InterfazIATelegram:
@@ -38,7 +57,7 @@ class InterfazIATelegram:
         self._gestor = gestor
         self._configuracion = configuracion
         self._autorizar = autorizar
-        self._codex = CodexLocal(configuracion)
+        self._ia = IALocal(configuracion)
         self._tarea: asyncio.Task | None = None
 
     def registrar(self, aplicacion: Application) -> None:
@@ -99,37 +118,29 @@ class InterfazIATelegram:
                 if self._tarea is not None and not self._tarea.done()
                 else "sin tarea activa"
             )
-            detalle = (
-                f"{seleccion[0].identificador} · {seleccion[1]}"
-                if seleccion
-                else "modelo sin seleccionar"
-            )
+            detalle = self._detalle(*seleccion) if seleccion else "modelo sin seleccionar"
             await mensaje.reply_text(
-                f"IA: {detalle}; {estado}.\nDirectorio local: {self._configuracion.directorio_trabajo_ia}\nPermisos: sin sandbox ni aprobaciones de Codex; permisos del usuario del servicio."
+                f"IA: {detalle}; {estado}.\nHerramientas: inventario y SSH de Hermes con autorización del propietario.\nEspacio del agente: temporal e independiente por tarea."
             )
             return
         if not argumentos or argumentos == ["modelos"]:
-            try:
-                modelos = await self._codex.listar_modelos()
-            except ErrorCodexLocal as error:
-                await mensaje.reply_text(str(error))
-                return
             nonce = secrets.token_hex(4)
-            contexto.user_data[CLAVE_MENU_IA] = (nonce, monotonic(), modelos)
+            proveedores = tuple(PROVEEDORES_IA)
+            contexto.user_data[CLAVE_MENU_IA] = MenuIA(nonce, monotonic(), proveedores)
             teclado = InlineKeyboardMarkup(
                 [
                     [
                         InlineKeyboardButton(
-                            modelo.nombre, callback_data=f"ia:{nonce}:modelo:{indice}"
+                            PROVEEDORES_IA[proveedor], callback_data=f"ia:{nonce}:cli:{indice}"
                         )
                     ]
-                    for indice, modelo in enumerate(modelos)
+                    for indice, proveedor in enumerate(proveedores)
                 ]
             )
             await mensaje.reply_text(
-                "Elige el modelo de Codex CLI para esta máquina. Después elegirás el esfuerzo.\n"
-                "Las tareas se ejecutan sin sandbox ni aprobaciones de Codex, con acceso a los archivos y comandos de la cuenta local. No equivale a root.\n"
-                "No dependen del servidor elegido con /seleccionar. Cada mensaje inicia una tarea independiente.",
+                "Elige el CLI de IA y después uno de sus modelos disponibles.\n"
+                "Hermes usa SSH y las cuentas guardadas de cada servidor. El agente trabaja en un espacio local temporal.\n"
+                "La IA puede administrar los servidores guardados por SSH. La selección del chat orienta el destino; también puedes nombrar otro VPS. Cada mensaje inicia una tarea independiente.",
                 reply_markup=teclado,
             )
             return
@@ -155,8 +166,8 @@ class InterfazIATelegram:
         if (
             not menu
             or len(partes) != 4
-            or partes[1] != menu[0]
-            or monotonic() - menu[1] > 300
+            or partes[1] != menu.nonce
+            or monotonic() - menu.creado > 300
             or not partes[3].isdigit()
             or len(partes[3]) > 2
         ):
@@ -165,11 +176,35 @@ class InterfazIATelegram:
             )
             return
         indice = int(partes[3])
-        if partes[2] == "modelo" and indice < len(menu[2]):
-            modelo = menu[2][indice]
+        if partes[2] == "cli" and indice < len(menu.proveedores):
+            proveedor = menu.proveedores[indice]
+            try:
+                modelos = await self._ia.listar_modelos(proveedor)
+            except ErrorIALocal as error:
+                await mensaje.reply_text(str(error))
+                return
+            # Una consulta lenta no debe reemplazar un menú que ya se cambió o cerró.
+            if contexto.user_data.get(CLAVE_MENU_IA) is not menu:
+                return
+            nonce = secrets.token_hex(4)
+            contexto.user_data[CLAVE_MENU_IA] = MenuIA(nonce, monotonic(), modelos=tuple(modelos))
+            await mensaje.reply_text(
+                f"{PROVEEDORES_IA[proveedor]}: elige el modelo disponible en tu sesión local.",
+                reply_markup=InlineKeyboardMarkup(
+                    [
+                        [InlineKeyboardButton(m.nombre, callback_data=f"ia:{nonce}:modelo:{i}")]
+                        for i, m in enumerate(modelos)
+                    ]
+                ),
+            )
+        elif partes[2] == "modelo" and indice < len(menu.modelos):
+            modelo = menu.modelos[indice]
+            if not modelo.esfuerzos:
+                await self._seleccionar(contexto, mensaje, modelo, "")
+                return
             # Invalida también botones anteriores de esfuerzo al cambiar modelo.
             nonce = secrets.token_hex(4)
-            contexto.user_data[CLAVE_MENU_IA] = (nonce, monotonic(), menu[2], modelo)
+            contexto.user_data[CLAVE_MENU_IA] = MenuIA(nonce, monotonic(), modelo=modelo)
             await mensaje.reply_text(
                 f"Modelo: {modelo.nombre}. Elige el esfuerzo:",
                 reply_markup=InlineKeyboardMarkup(
@@ -183,16 +218,26 @@ class InterfazIATelegram:
                     ]
                 ),
             )
-        elif partes[2] == "esfuerzo" and len(menu) == 4 and indice < len(menu[3].esfuerzos):
-            modelo = menu[3]
+        elif partes[2] == "esfuerzo" and menu.modelo and indice < len(menu.modelo.esfuerzos):
+            modelo = menu.modelo
             esfuerzo = modelo.esfuerzos[indice]
-            contexto.user_data[CLAVE_IA] = (modelo, esfuerzo)
-            contexto.user_data.pop(CLAVE_MENU_IA, None)
-            await mensaje.reply_text(
-                f"IA lista: {modelo.identificador} · {esfuerzo}.\nEnvía /ia <instrucción> o un mensaje de texto. /ia detener interrumpe la tarea; /ia salir desactiva los mensajes a IA."
-            )
+            await self._seleccionar(contexto, mensaje, modelo, esfuerzo)
         else:
             await mensaje.reply_text("Opción de IA no válida. Envía /ia para abrir otro menú.")
+
+    @staticmethod
+    def _detalle(modelo: ModeloIA, esfuerzo: str) -> str:
+        detalle = f"{PROVEEDORES_IA[modelo.proveedor]} · {modelo.identificador}"
+        return f"{detalle} · {esfuerzo}" if esfuerzo else detalle
+
+    async def _seleccionar(
+        self, contexto: CallbackContext, mensaje: Message, modelo: ModeloIA, esfuerzo: str
+    ) -> None:
+        contexto.user_data[CLAVE_IA] = (modelo, esfuerzo)
+        contexto.user_data.pop(CLAVE_MENU_IA, None)
+        await mensaje.reply_text(
+            f"IA lista: {self._detalle(modelo, esfuerzo)}.\nEnvía /ia <instrucción> o un mensaje de texto. /ia detener interrumpe la tarea; /ia salir desactiva los mensajes a IA."
+        )
 
     async def texto(self, actualizacion: Update, contexto: CallbackContext) -> None:
         if CLAVE_IA not in contexto.user_data:
@@ -213,7 +258,7 @@ class InterfazIATelegram:
         seleccion = contexto.user_data.get(CLAVE_IA)
         mensaje = actualizacion.effective_message
         if seleccion is None:
-            await mensaje.reply_text("Primero envía /ia y elige modelo y esfuerzo.")
+            await mensaje.reply_text("Primero envía /ia y elige CLI y modelo.")
             return
         if self._tarea is not None and not self._tarea.done():
             await mensaje.reply_text(
@@ -222,33 +267,81 @@ class InterfazIATelegram:
             return
         modelo, esfuerzo = seleccion
         await self._gestor.registrar_ia(
-            acceso[0], acceso[1], "iniciada", modelo.identificador, esfuerzo
+            acceso[0],
+            acceso[1],
+            "iniciada",
+            modelo.identificador,
+            esfuerzo,
+            proveedor=modelo.proveedor,
         )
         await mensaje.reply_text(
-            f"Codex está trabajando en esta máquina: {modelo.identificador} · {esfuerzo}. Puedes usar /ia detener."
+            f"IA está trabajando con Hermes y los servidores guardados: {self._detalle(modelo, esfuerzo)}. Puedes usar /ia detener."
         )
         self._tarea = asyncio.create_task(
-            self._ejecutar(actualizacion, acceso, modelo, esfuerzo, instruccion)
+            self._ejecutar(
+                actualizacion,
+                acceso,
+                modelo,
+                esfuerzo,
+                instruccion,
+                seleccion=self._seleccion_chat(contexto),
+            )
+        )
+
+    @staticmethod
+    def _seleccion_chat(contexto: CallbackContext) -> SeleccionServidores | None:
+        seleccion = contexto.user_data.get("seleccion_servidores")
+        if isinstance(seleccion, SeleccionServidores):
+            return seleccion.model_copy(deep=True)
+        identificador = contexto.user_data.get("id_servidor_seleccionado")
+        return (
+            SeleccionServidores(ids_servidores=[identificador])
+            if type(identificador) is int and identificador > 0
+            else None
         )
 
     async def _ejecutar(
         self,
         actualizacion: Update,
         acceso: tuple[int, int, str],
-        modelo: ModeloCodex,
+        modelo: ModeloIA,
         esfuerzo: str,
         instruccion: str,
+        *,
+        seleccion: SeleccionServidores | None = None,
     ) -> None:
         estado = "completada"
         try:
             try:
-                respuesta = await self._codex.ejecutar(modelo, esfuerzo, instruccion)
-            except ErrorCodexLocal as error:
+                async with SesionHerramientasIA(
+                    self._gestor, self._configuracion, acceso, seleccion
+                ) as herramientas:
+                    with TemporaryDirectory(prefix="hermes-agente-") as temporal:
+                        directorio = Path(temporal)
+                        instrucciones = construir_instrucciones_sistema(
+                            herramientas.archivo, seleccion
+                        )
+                        await asyncio.to_thread(
+                            preparar_espacio_agente, directorio, instrucciones, modelo.proveedor
+                        )
+                        respuesta = await self._ia.ejecutar(
+                            modelo,
+                            esfuerzo,
+                            instruccion,
+                            instrucciones_sistema=instrucciones,
+                            directorio=directorio,
+                        )
+            except ErrorIALocal as error:
                 estado = "error"
                 respuesta = str(error)
             # Si se revocó el vínculo o el rol durante la tarea, no entrega la respuesta.
             await self._gestor.registrar_ia(
-                acceso[0], acceso[1], estado, modelo.identificador, esfuerzo
+                acceso[0],
+                acceso[1],
+                estado,
+                modelo.identificador,
+                esfuerzo,
+                proveedor=modelo.proveedor,
             )
             mensaje = actualizacion.effective_message
             if len(respuesta) <= 3900:
@@ -256,13 +349,18 @@ class InterfazIATelegram:
             else:
                 await mensaje.reply_document(
                     document=BytesIO(respuesta.encode("utf-8")),
-                    filename="respuesta_codex.md",
-                    caption="Respuesta de Codex CLI.",
+                    filename=f"respuesta_{modelo.proveedor}.md",
+                    caption=f"Respuesta de {PROVEEDORES_IA[modelo.proveedor]}.",
                 )
         except asyncio.CancelledError:
             with suppress(Exception):
                 await self._gestor.registrar_ia(
-                    acceso[0], acceso[1], "interrumpida", modelo.identificador, esfuerzo
+                    acceso[0],
+                    acceso[1],
+                    "interrumpida",
+                    modelo.identificador,
+                    esfuerzo,
+                    proveedor=modelo.proveedor,
                 )
             raise
         except ErrorHermes:

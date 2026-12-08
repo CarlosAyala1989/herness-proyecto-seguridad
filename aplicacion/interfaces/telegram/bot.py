@@ -4,6 +4,7 @@ import logging
 import secrets
 from asyncio import to_thread
 from collections import deque
+from contextlib import suppress
 from dataclasses import dataclass
 from hmac import compare_digest
 from importlib.resources import files
@@ -13,7 +14,15 @@ from typing import Literal
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncEngine
-from telegram import BotCommand, InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import (
+    BotCommand,
+    ForceReply,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+    Update,
+)
+from telegram.error import BadRequest, TelegramError
 from telegram.ext import (
     Application,
     ApplicationBuilder,
@@ -24,6 +33,12 @@ from telegram.ext import (
     filters,
 )
 
+from aplicacion.acciones.registro import (
+    ParametrosCambioGrupoUsuarioSistema,
+    ParametrosNombreUsuarioSistema,
+    ParametrosServicio,
+)
+from aplicacion.adaptadores.operaciones import ACCIONES_OPERACION
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import ErrorHermes, ErrorIdentidadMensajeriaNoAutorizada
 from aplicacion.esquemas.acciones import (
@@ -40,8 +55,35 @@ from aplicacion.interfaces.formateo_usuarios import (
     formatear_listado_usuarios,
     formatear_mutacion_usuario,
 )
+from aplicacion.interfaces.operaciones import (
+    COMANDOS_OPERACION,
+    dividir_texto,
+    formatear_monitoreo,
+    formatear_operacion,
+    interpretar_operacion_chat,
+    interpretar_umbrales,
+    resumir_operacion,
+)
+from aplicacion.interfaces.registro_servidores import (
+    ARGUMENTOS_REGISTRO,
+    EJEMPLO_REGISTRO,
+    AltaPendiente,
+    interpretar_registro,
+    interpretar_registro_simple,
+)
 from aplicacion.interfaces.telegram.ia import InterfazIATelegram
-from aplicacion.modelos.enumeraciones import SistemaOperativo
+from aplicacion.interfaces.telegram.menus import (
+    CLAVE_DATOS_DESPLIEGUE,
+    CLAVE_MENU,
+    TEXTO_DATOS_DESPLIEGUE,
+    AccesoTelegram,
+    AccionMenu,
+    DatosDesplieguePendientes,
+    MenuTelegram,
+    RespuestaDatosDespliegue,
+    ValorMenu,
+)
+from aplicacion.modelos.enumeraciones import EstadoAlerta, SistemaOperativo
 from aplicacion.servicios.gestor_telegram import GestorTelegram
 
 registrador = logging.getLogger(__name__)
@@ -49,6 +91,8 @@ CLAVE_SERVIDOR_SELECCIONADO = "id_servidor_seleccionado"
 CLAVE_SELECCION_SERVIDORES = "seleccion_servidores"
 CLAVE_CONFIRMACION_ACCION = "confirmacion_accion"
 CLAVE_CONFIRMACION_DESPLIEGUE = "confirmacion_despliegue"
+CLAVE_ALTA_SERVIDOR = "alta_servidor"
+PEDIR_CONTRASENA = "Responde con la contraseña SSH de "
 # Alias interno conservado para consumidores del hito anterior.
 CLAVE_CONFIRMACION_REINICIO = CLAVE_CONFIRMACION_ACCION
 LIMITE_MENSAJE_TELEGRAM = 4_000
@@ -56,6 +100,8 @@ MAX_SOLICITUDES_TELEGRAM_POR_MINUTO = 30
 MAX_IDENTIDADES_EN_LIMITADOR = 5_000
 MAX_ID_SERVIDOR = 9_223_372_036_854_775_807
 MAX_ID_PROCESO = 4_194_304
+MAX_MENSAJES_LIMPIEZA_TELEGRAM = 100
+MAX_LOTES_LIMPIEZA_TELEGRAM = 16
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,18 +127,39 @@ class ConfirmacionDespliegue:
     vence_en: float
 
 
+class RespuestaContrasenaSSH(filters.MessageFilter):
+    """Reserva las respuestas al aviso de contraseña para que no lleguen a /ia."""
+
+    def filter(self, mensaje: Message) -> bool:
+        aviso = mensaje.reply_to_message
+        return bool(
+            aviso is not None
+            and aviso.from_user is not None
+            and aviso.from_user.is_bot
+            and (aviso.text or "").startswith(PEDIR_CONTRASENA)
+        )
+
+
 COMANDOS_TELEGRAM = (
     BotCommand("inicio", "Iniciar Hermes y comprobar autorización"),
     BotCommand("ayuda", "Mostrar los comandos disponibles"),
+    BotCommand("limpiar", "Borrar mensajes recientes del chat privado"),
     BotCommand("tutorial", "Descargar el tutorial completo en Markdown"),
     BotCommand("ia", "Elegir modelo y esfuerzo de Codex CLI local"),
     BotCommand("servidores", "Listar y seleccionar un servidor"),
+    BotCommand("registrar_servidor", "Añadir una VPS por SSH"),
     BotCommand("grupos", "Listar y seleccionar un grupo"),
-    BotCommand("seleccionar", "Seleccionar un servidor por identificador"),
-    BotCommand("seleccionar_grupo", "Seleccionar un grupo por identificador"),
+    BotCommand("seleccionar", "Elegir un servidor de la lista"),
+    BotCommand("seleccionar_grupo", "Elegir un grupo de la lista"),
     BotCommand("seleccionar_todos", "Seleccionar todos los servidores activos"),
     BotCommand("seleccion", "Mostrar la selección actual"),
     BotCommand("diagnostico", "Consultar estado y recursos del servidor"),
+    BotCommand("alertas", "Consultar alertas activas o recuperadas"),
+    BotCommand("monitoreo", "Consultar o configurar umbrales de alertas"),
+    *[
+        BotCommand(nombre, f"Operación: {nombre.replace(chr(95), chr(32))}")
+        for nombre in COMANDOS_OPERACION
+    ],
     BotCommand("servicio", "Consultar un servicio del sistema"),
     BotCommand("iniciar_servicio", "Iniciar un servicio con confirmación"),
     BotCommand("detener_servicio", "Detener un servicio con confirmación"),
@@ -112,7 +179,7 @@ COMANDOS_TELEGRAM = (
     BotCommand("desplegar", "Instalar una versión con confirmación"),
     BotCommand("revertir_despliegue", "Restaurar una versión con confirmación"),
     BotCommand("identidad", "Consultar identidad del servidor seleccionado"),
-    BotCommand("proceso", "Consultar un proceso por identificador"),
+    BotCommand("proceso", "Elegir un proceso y consultar su estado"),
     BotCommand("reiniciar", "Solicitar un reinicio con confirmación"),
     BotCommand("cancelar", "Cancelar una confirmación pendiente"),
 )
@@ -138,11 +205,19 @@ class InterfazTelegram(CanalMensajeria):
         """Registra todos los comandos antes de iniciar el sondeo."""
 
         self._aplicacion = aplicacion
+        aplicacion.add_handler(
+            MessageHandler(filters.TEXT & RespuestaDatosDespliegue(), self.recibir_datos_despliegue)
+        )
+        aplicacion.add_handler(
+            MessageHandler(filters.TEXT & RespuestaContrasenaSSH(), self.recibir_contrasena_ssh)
+        )
         self._ia.registrar(aplicacion)
         aplicacion.add_handler(CommandHandler(["inicio", "start"], self.iniciar))
         aplicacion.add_handler(CommandHandler("ayuda", self.mostrar_ayuda))
+        aplicacion.add_handler(CommandHandler("limpiar", self.limpiar_chat))
         aplicacion.add_handler(CommandHandler("tutorial", self.enviar_tutorial))
         aplicacion.add_handler(CommandHandler("servidores", self.mostrar_servidores))
+        aplicacion.add_handler(CommandHandler("registrar_servidor", self.registrar_servidor))
         aplicacion.add_handler(CommandHandler("grupos", self.mostrar_grupos))
         aplicacion.add_handler(CommandHandler("seleccionar", self.seleccionar_por_comando))
         aplicacion.add_handler(
@@ -151,6 +226,8 @@ class InterfazTelegram(CanalMensajeria):
         aplicacion.add_handler(CommandHandler("seleccionar_todos", self.seleccionar_todos))
         aplicacion.add_handler(CommandHandler("seleccion", self.mostrar_seleccion))
         aplicacion.add_handler(CommandHandler("diagnostico", self.obtener_diagnostico))
+        aplicacion.add_handler(CommandHandler(list(COMANDOS_OPERACION), self.operacion_ampliada))
+        aplicacion.add_handler(CommandHandler(["alertas", "monitoreo"], self.operacion_monitoreo))
         aplicacion.add_handler(CommandHandler("servicio", self.consultar_servicio))
         aplicacion.add_handler(CommandHandler("iniciar_servicio", self.iniciar_servicio))
         aplicacion.add_handler(CommandHandler("detener_servicio", self.detener_servicio))
@@ -201,6 +278,14 @@ class InterfazTelegram(CanalMensajeria):
             CallbackQueryHandler(
                 self.resolver_confirmacion_despliegue,
                 pattern=r"^despliegue:(confirmar|cancelar):[A-Za-z0-9_-]{8,32}$",
+            )
+        )
+        aplicacion.add_handler(
+            CallbackQueryHandler(self.confirmar_host, pattern=r"^alta:[a-f0-9]{16}$")
+        )
+        aplicacion.add_handler(
+            CallbackQueryHandler(
+                self.resolver_menu, pattern=r"^menu:[a-f0-9]{16}:[epc]:[0-9]{1,4}$"
             )
         )
         aplicacion.add_handler(MessageHandler(filters.COMMAND, self.comando_desconocido))
@@ -271,6 +356,55 @@ class InterfazTelegram(CanalMensajeria):
             return None
         return usuario.id, actualizacion.update_id, nombre
 
+    async def _abrir_menu(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        titulo: str,
+        opciones: list[tuple[str, ValorMenu]],
+        elegir: AccionMenu,
+    ) -> None:
+        contexto.user_data.pop(CLAVE_MENU, None)
+        if not opciones:
+            await self._responder(actualizacion, "No hay opciones disponibles para esta operación.")
+            return
+        menu = MenuTelegram(titulo, opciones, elegir)
+        contexto.user_data[CLAVE_MENU] = menu
+        pagina = menu.pagina(0)
+        if pagina is not None:
+            await self._responder(actualizacion, *pagina)
+
+    async def resolver_menu(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        consulta = actualizacion.callback_query
+        if consulta is None or not isinstance(consulta.data, str):
+            return
+        await consulta.answer()
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        _, codigo, operacion, numero = consulta.data.split(":")
+        menu = contexto.user_data.get(CLAVE_MENU)
+        if (
+            not isinstance(menu, MenuTelegram)
+            or monotonic() > menu.vence_en
+            or codigo != menu.codigo
+        ):
+            await self._responder(
+                actualizacion, "Este menú dejó de estar activo. Abre otro con el comando."
+            )
+            return
+        indice = int(numero)
+        if operacion == "p":
+            pagina = menu.pagina(indice)
+            if pagina is not None:
+                await consulta.edit_message_text(pagina[0], reply_markup=pagina[1])
+        elif operacion == "c":
+            contexto.user_data.pop(CLAVE_MENU, None)
+            await self._responder(actualizacion, "Menú cancelado.")
+        elif operacion == "e" and 0 <= indice < len(menu.opciones):
+            contexto.user_data.pop(CLAVE_MENU, None)
+            await menu.elegir(actualizacion, contexto, acceso, menu.opciones[indice][1])
+
     def _admitir_solicitud(self, identificador_telegram: int) -> bool:
         """Acota abuso por identidad y evita crecimiento ilimitado en memoria."""
 
@@ -314,34 +448,40 @@ class InterfazTelegram(CanalMensajeria):
             "/tutorial — descargar la guía completa con ejemplos (.md)\n"
             "/ia — ejecutar Codex CLI local con modelo y esfuerzo elegidos\n"
             "/servidores — listar y elegir un servidor\n"
+            "/registrar_servidor — añadir una VPS por SSH\n"
             "/grupos — listar y elegir un grupo\n"
-            "/seleccionar <id> — elegir un servidor\n"
-            "/seleccionar_grupo <id> — elegir un grupo\n"
+            "/seleccionar [id] — elegir un servidor\n"
+            "/seleccionar_grupo [id] — elegir un grupo\n"
             "/seleccionar_todos — elegir todos los servidores activos\n"
             "/seleccion — mostrar la selección actual\n"
             "/diagnostico — consultar estado, recursos y sistema\n"
-            "/servicio <nombre> — consultar un servicio\n"
-            "/iniciar_servicio <nombre> — iniciar con confirmación\n"
-            "/detener_servicio <nombre> — detener con confirmación\n"
-            "/reiniciar_servicio <nombre> — reiniciar con confirmación\n"
+            "/capacidad · /procesos [limite] · /puertos [limite]\n"
+            "/alertas [activa|recuperada|todas] · /monitoreo [cpu ram disco [servicios...]]\n"
+            "/servicios_fallidos · /eventos [limite]\n"
+            "/detener_proceso <pid> <identidad_inicio> [forzar]\n"
+            "/servicio [nombre] — elegir y consultar un servicio\n"
+            "/iniciar_servicio [nombre] — iniciar con confirmación\n"
+            "/detener_servicio [nombre] — detener con confirmación\n"
+            "/reiniciar_servicio [nombre] — reiniciar con confirmación\n"
             "/usuarios — listar cuentas locales y grupos\n"
             "/crear_usuario <cuenta> [nombre] — crear deshabilitada\n"
-            "/agregar_grupo <cuenta> <grupo> — agregar a un grupo\n"
-            "/quitar_grupo <cuenta> <grupo> — quitar de un grupo\n"
-            "/bloquear_usuario <cuenta> — bloquear con confirmación\n"
-            "/desbloquear_usuario <cuenta> — habilitar con confirmación\n"
-            "/eliminar_usuario <cuenta> — eliminar con confirmación\n"
+            "/agregar_grupo [cuenta grupo] — agregar a un grupo\n"
+            "/quitar_grupo [cuenta grupo] — quitar de un grupo\n"
+            "/bloquear_usuario [cuenta] — bloquear con confirmación\n"
+            "/desbloquear_usuario [cuenta] — habilitar con confirmación\n"
+            "/eliminar_usuario [cuenta] — eliminar con confirmación\n"
             "/archivo_info <ruta> — consultar un archivo remoto permitido\n"
             "/descargar_archivo <ruta> — recibir un archivo remoto\n"
             "/cargar_archivo <ruta> — responder a un documento para cargarlo\n"
             "/aplicaciones — listar aplicaciones administradas\n"
-            "/estado_aplicacion <id> — consultar versión y estado operativo\n"
-            "/desplegar <id> <versión> <ruta> — instalar con confirmación\n"
-            "/revertir_despliegue <id_app> <id_despliegue> — restaurar con confirmación\n"
+            "/estado_aplicacion — elegir aplicación y consultar su estado\n"
+            "/desplegar — elegir aplicación e instalar con confirmación\n"
+            "/revertir_despliegue — elegir despliegue y restaurar con confirmación\n"
             "/identidad — consultar usuario remoto y equipo\n"
-            "/proceso <id> — consultar un proceso\n"
+            "/proceso [pid] — elegir y consultar un proceso\n"
             "/reiniciar — solicitar un reinicio confirmado\n"
             "/cancelar — cancelar una confirmación pendiente\n"
+            "/limpiar — borrar mensajes recientes del chat privado\n"
             "/ayuda — mostrar esta ayuda"
         )
 
@@ -361,6 +501,46 @@ class InterfazTelegram(CanalMensajeria):
 
         if await self._autorizar(actualizacion) is not None:
             await self._responder(actualizacion, self._texto_ayuda())
+
+    async def limpiar_chat(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        """Intenta borrar los mensajes recientes del chat privado autorizado."""
+
+        if await self._autorizar(actualizacion) is None:
+            return
+        if contexto.args:
+            await self._responder(actualizacion, "Envía /limpiar sin argumentos.")
+            return
+        mensaje = actualizacion.effective_message
+        chat = actualizacion.effective_chat
+        if mensaje is None or chat is None:
+            return
+
+        ultimo = mensaje.message_id
+        anterior = max(0, ultimo - MAX_MENSAJES_LIMPIEZA_TELEGRAM)
+        lotes = [list(range(ultimo, anterior, -1))]
+        aceptado = False
+        for _ in range(MAX_LOTES_LIMPIEZA_TELEGRAM):
+            if not lotes:
+                break
+            ids = lotes.pop()
+            try:
+                aceptado = (
+                    await contexto.bot.delete_messages(chat_id=chat.id, message_ids=ids) or aceptado
+                )
+            except BadRequest:
+                # Un mensaje antiguo o protegido puede impedir el borrado del lote.
+                if len(ids) > 1:
+                    mitad = len(ids) // 2
+                    lotes.extend((ids[mitad:], ids[:mitad]))
+            except TelegramError:
+                lotes.append(ids)
+                break
+        if lotes or not aceptado:
+            await self._responder(
+                actualizacion,
+                "Telegram no pudo completar la limpieza. Solo permite borrar mensajes elegibles "
+                "de las últimas 48 horas.",
+            )
 
     async def enviar_tutorial(self, actualizacion: Update, contexto: CallbackContext) -> None:
         """Entrega el recurso incluido con la aplicación solo después de autorizar."""
@@ -421,6 +601,133 @@ class InterfazTelegram(CanalMensajeria):
             actualizacion,
             "Selecciona un servidor activo:",
             InlineKeyboardMarkup(botones),
+        )
+
+    async def registrar_servidor(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        contexto.user_data.pop(CLAVE_ALTA_SERVIDOR, None)
+        argumentos = contexto.args or []
+        try:
+            if len(argumentos) == 4:
+                datos = interpretar_registro_simple(argumentos)
+                alta = await self._gestor.iniciar_registro(acceso[0], acceso[1], datos)
+                pendiente = AltaPendiente(
+                    alta, secrets.token_hex(8), self._vence_alta(), alta.conocida
+                )
+                contexto.user_data[CLAVE_ALTA_SERVIDOR] = pendiente
+                if alta.conocida:
+                    await self._pedir_contrasena(actualizacion, pendiente)
+                else:
+                    await self._responder(
+                        actualizacion,
+                        f"Primera conexión a {datos.direccion}. Comprueba esta huella en tu VPS.\n"
+                        f"{alta.datos.huella_clave_host}",
+                        InlineKeyboardMarkup(
+                            [
+                                [
+                                    InlineKeyboardButton(
+                                        "Confiar y continuar",
+                                        callback_data=f"alta:{pendiente.codigo_aleatorio}",
+                                    )
+                                ]
+                            ]
+                        ),
+                    )
+                return
+            datos = interpretar_registro(argumentos)
+            servidor = await self._gestor.registrar_servidor(acceso[0], acceso[1], datos)
+        except ValueError:
+            await self._responder(
+                actualizacion,
+                f"/registrar_servidor {ARGUMENTOS_REGISTRO}\n"
+                f"Ejemplo /registrar_servidor {EJEMPLO_REGISTRO}\n"
+                "Luego te pediré la contraseña SSH.",
+            )
+            return
+        except ErrorHermes as error:
+            await self._responder(actualizacion, f"No fue posible registrar: {error.mensaje}")
+            return
+        await self._responder(
+            actualizacion,
+            f"Servidor {servidor.nombre} verificado y registrado con ID {servidor.id_servidor}. "
+            f"Usa /seleccionar {servidor.id_servidor}.",
+        )
+
+    def _vence_alta(self) -> float:
+        return monotonic() + self._configuracion.tiempo_confirmacion_telegram_segundos
+
+    async def _pedir_contrasena(self, actualizacion: Update, pendiente: AltaPendiente) -> None:
+        mensaje = actualizacion.effective_message
+        if mensaje is None:
+            return
+        aviso = await mensaje.reply_text(
+            f"{PEDIR_CONTRASENA}{pendiente.ssh.datos.nombre}.",
+            reply_markup=ForceReply(input_field_placeholder="Contraseña SSH"),
+        )
+        pendiente.id_solicitud_contrasena = aviso.message_id
+
+    async def confirmar_host(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        consulta = actualizacion.callback_query
+        if consulta is None:
+            return
+        await consulta.answer()
+        if await self._autorizar(actualizacion) is None:
+            return
+        pendiente = contexto.user_data.get(CLAVE_ALTA_SERVIDOR)
+        if (
+            pendiente is None
+            or pendiente.confirmada
+            or pendiente.vence_en < monotonic()
+            or consulta.data != f"alta:{pendiente.codigo_aleatorio}"
+        ):
+            await self._responder(actualizacion, "El alta caducó o ya está confirmada.")
+            return
+        pendiente.confirmada = True
+        pendiente.vence_en = self._vence_alta()
+        await self._pedir_contrasena(actualizacion, pendiente)
+
+    async def recibir_contrasena_ssh(
+        self, actualizacion: Update, contexto: CallbackContext
+    ) -> None:
+        mensaje = actualizacion.effective_message
+        chat = actualizacion.effective_chat
+        if mensaje is None or chat is None:
+            return
+        if chat.type == "private":
+            with suppress(TelegramError):
+                await mensaje.delete()
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        pendiente = contexto.user_data.get(CLAVE_ALTA_SERVIDOR)
+        if pendiente is None or pendiente.vence_en < monotonic():
+            contexto.user_data.pop(CLAVE_ALTA_SERVIDOR, None)
+            await self._responder(actualizacion, "Primero usa /registrar_servidor.")
+            return
+        aviso = mensaje.reply_to_message
+        if (
+            not pendiente.confirmada
+            or aviso is None
+            or aviso.message_id != pendiente.id_solicitud_contrasena
+        ):
+            await self._responder(actualizacion, "Responde al último aviso de registro de Hermes.")
+            return
+        if not mensaje.text:
+            await self._pedir_contrasena(actualizacion, pendiente)
+            return
+        contexto.user_data.pop(CLAVE_ALTA_SERVIDOR, None)
+        try:
+            servidor = await self._gestor.finalizar_registro(
+                acceso[0], acceso[1], pendiente.ssh, mensaje.text
+            )
+        except ErrorHermes as error:
+            await self._responder(actualizacion, f"No fue posible registrar: {error.mensaje}")
+            return
+        await self._responder(
+            actualizacion,
+            f"Servidor {servidor.nombre} registrado. Usa /seleccionar {servidor.id_servidor}.",
         )
 
     async def mostrar_grupos(
@@ -671,6 +978,15 @@ class InterfazTelegram(CanalMensajeria):
         acceso = await self._autorizar(actualizacion)
         if acceso is None:
             return
+        if not contexto.args:
+            await self._menu_aplicaciones(
+                actualizacion,
+                contexto,
+                acceso,
+                "Elige una aplicación para consultar su estado.",
+                self._estado_aplicacion_elegida,
+            )
+            return
         id_aplicacion = (
             self._convertir_entero_acotado(contexto.args[0], MAX_ID_SERVIDOR)
             if len(contexto.args) == 1
@@ -681,9 +997,45 @@ class InterfazTelegram(CanalMensajeria):
                 actualizacion, "Uso correcto: /estado_aplicacion <id_aplicacion>."
             )
             return
+        await self._estado_aplicacion_elegida(actualizacion, contexto, acceso, id_aplicacion)
+
+    async def _menu_aplicaciones(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        acceso: AccesoTelegram,
+        titulo: str,
+        elegir: AccionMenu,
+        *,
+        solo_activas: bool = False,
+    ) -> None:
+        try:
+            aplicaciones = await self._gestor.consultar_aplicaciones(acceso[0], acceso[1])
+        except ErrorHermes as error:
+            await self._responder(
+                actualizacion, f"No fue posible consultar aplicaciones: {error.mensaje}"
+            )
+            return
+        opciones = [
+            (
+                f"{app.nombre} · {app.nombre_servidor} · {app.version_actual or 'sin versión'}",
+                app.id_aplicacion_administrada,
+            )
+            for app in aplicaciones
+            if not solo_activas or app.activo
+        ]
+        await self._abrir_menu(actualizacion, contexto, titulo, opciones, elegir)
+
+    async def _estado_aplicacion_elegida(
+        self,
+        actualizacion: Update,
+        _: CallbackContext,
+        acceso: AccesoTelegram,
+        aplicacion: ValorMenu,
+    ) -> None:
         try:
             estado = await self._gestor.consultar_estado_aplicacion(
-                acceso[0], acceso[1], id_aplicacion
+                acceso[0], acceso[1], int(aplicacion)
             )
         except ErrorHermes as error:
             await self._responder(
@@ -723,6 +1075,17 @@ class InterfazTelegram(CanalMensajeria):
         acceso = await self._autorizar(actualizacion)
         if acceso is None:
             return
+        contexto.user_data.pop(CLAVE_DATOS_DESPLIEGUE, None)
+        if not contexto.args:
+            await self._menu_aplicaciones(
+                actualizacion,
+                contexto,
+                acceso,
+                "Elige la aplicación que quieres desplegar.",
+                self._pedir_datos_despliegue,
+                solo_activas=True,
+            )
+            return
         id_aplicacion = (
             self._convertir_entero_acotado(contexto.args[0], MAX_ID_SERVIDOR)
             if len(contexto.args) >= 3
@@ -734,10 +1097,78 @@ class InterfazTelegram(CanalMensajeria):
                 "Uso correcto: /desplegar <id_aplicacion> <version> <ruta_artefacto>.",
             )
             return
+        await self._preparar_despliegue(
+            actualizacion,
+            contexto,
+            acceso,
+            id_aplicacion,
+            contexto.args[1],
+            " ".join(contexto.args[2:]),
+        )
+
+    async def _pedir_datos_despliegue(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        _: AccesoTelegram,
+        aplicacion: ValorMenu,
+    ) -> None:
+        mensaje = actualizacion.effective_message
+        if mensaje is None:
+            return
+        aviso = await mensaje.reply_text(
+            f"{TEXTO_DATOS_DESPLIEGUE}la aplicación elegida.\n"
+            "Ejemplo 1.0.0 /srv/hermes/artefactos/api.bin",
+            reply_markup=ForceReply(input_field_placeholder="Versión y ruta absoluta"),
+        )
+        contexto.user_data[CLAVE_DATOS_DESPLIEGUE] = DatosDesplieguePendientes(
+            int(aplicacion), aviso.message_id
+        )
+
+    async def recibir_datos_despliegue(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+    ) -> None:
+        acceso = await self._autorizar(actualizacion)
+        mensaje = actualizacion.effective_message
+        if acceso is None or mensaje is None:
+            return
+        pendiente = contexto.user_data.get(CLAVE_DATOS_DESPLIEGUE)
+        aviso = mensaje.reply_to_message
+        if (
+            not isinstance(pendiente, DatosDesplieguePendientes)
+            or monotonic() > pendiente.vence_en
+            or aviso is None
+            or aviso.message_id != pendiente.id_mensaje
+        ):
+            await self._responder(
+                actualizacion, "La solicitud dejó de estar activa. Usa /desplegar."
+            )
+            return
+        datos = (mensaje.text or "").split(maxsplit=1)
+        if len(datos) != 2:
+            await self._responder(
+                actualizacion, "Responde al aviso con la versión y la ruta absoluta."
+            )
+            return
+        await self._preparar_despliegue(
+            actualizacion, contexto, acceso, pendiente.id_aplicacion, datos[0], datos[1]
+        )
+
+    async def _preparar_despliegue(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        acceso: AccesoTelegram,
+        id_aplicacion: int,
+        version: str,
+        ruta: str,
+    ) -> None:
         try:
             datos = SolicitudDespliegue(
-                version=contexto.args[1],
-                ruta_artefacto=" ".join(contexto.args[2:]),
+                version=version,
+                ruta_artefacto=ruta,
             )
             aplicacion = await self._gestor.comprobar_despliegue(
                 acceso[0], acceso[1], id_aplicacion, datos
@@ -750,6 +1181,7 @@ class InterfazTelegram(CanalMensajeria):
                 actualizacion, f"No se puede solicitar el despliegue: {error.mensaje}"
             )
             return
+        contexto.user_data.pop(CLAVE_DATOS_DESPLIEGUE, None)
         await self._crear_confirmacion_despliegue(
             actualizacion,
             contexto,
@@ -774,6 +1206,16 @@ class InterfazTelegram(CanalMensajeria):
         acceso = await self._autorizar(actualizacion)
         if acceso is None:
             return
+        if not contexto.args:
+            await self._menu_aplicaciones(
+                actualizacion,
+                contexto,
+                acceso,
+                "Elige la aplicación que quieres revertir.",
+                self._mostrar_reversiones,
+                solo_activas=True,
+            )
+            return
         ids = (
             [self._convertir_entero_acotado(valor, MAX_ID_SERVIDOR) for valor in contexto.args]
             if len(contexto.args) == 2
@@ -788,6 +1230,57 @@ class InterfazTelegram(CanalMensajeria):
         id_aplicacion, id_despliegue = ids
         if id_aplicacion is None or id_despliegue is None:
             return
+        await self._preparar_reversion(
+            actualizacion, contexto, acceso, id_aplicacion, id_despliegue
+        )
+
+    async def _mostrar_reversiones(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        acceso: AccesoTelegram,
+        aplicacion: ValorMenu,
+    ) -> None:
+        id_aplicacion = int(aplicacion)
+        try:
+            despliegues = await self._gestor.consultar_despliegues_revertibles(
+                acceso[0], acceso[1], id_aplicacion
+            )
+        except ErrorHermes as error:
+            await self._responder(
+                actualizacion, f"No fue posible consultar despliegues: {error.mensaje}"
+            )
+            return
+
+        async def elegir(
+            actualizacion: Update,
+            contexto: CallbackContext,
+            acceso: AccesoTelegram,
+            despliegue: ValorMenu,
+        ) -> None:
+            await self._preparar_reversion(
+                actualizacion, contexto, acceso, id_aplicacion, int(despliegue)
+            )
+
+        opciones = [
+            (
+                f"{item.version} → {item.version_anterior or 'estado inicial'}",
+                item.id_despliegue_aplicacion,
+            )
+            for item in despliegues
+        ]
+        await self._abrir_menu(
+            actualizacion, contexto, "Elige el despliegue que quieres revertir.", opciones, elegir
+        )
+
+    async def _preparar_reversion(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        acceso: AccesoTelegram,
+        id_aplicacion: int,
+        id_despliegue: int,
+    ) -> None:
         try:
             aplicacion = await self._gestor.comprobar_reversion_despliegue(
                 acceso[0], acceso[1], id_aplicacion, id_despliegue
@@ -931,6 +1424,9 @@ class InterfazTelegram(CanalMensajeria):
     ) -> None:
         """Selecciona por identificador entero, sin aceptar texto adicional."""
 
+        if not contexto.args:
+            await self.mostrar_servidores(actualizacion, contexto)
+            return
         acceso = await self._autorizar(actualizacion)
         if acceso is None:
             return
@@ -974,6 +1470,9 @@ class InterfazTelegram(CanalMensajeria):
     ) -> None:
         """Selecciona un grupo validado a partir de un identificador exacto."""
 
+        if not contexto.args:
+            await self.mostrar_grupos(actualizacion, contexto)
+            return
         acceso = await self._autorizar(actualizacion)
         if acceso is None:
             return
@@ -1127,11 +1626,14 @@ class InterfazTelegram(CanalMensajeria):
         contexto: CallbackContext,
         codigo_accion: str,
         datos: SolicitudEjecucionAccion,
+        *,
+        seleccion: SeleccionServidores | None = None,
+        acceso: AccesoTelegram | None = None,
     ) -> None:
-        acceso = await self._autorizar(actualizacion)
+        acceso = acceso or await self._autorizar(actualizacion)
         if acceso is None:
             return
-        seleccion = self._obtener_seleccion(contexto)
+        seleccion = seleccion or self._obtener_seleccion(contexto)
         if seleccion is None:
             await self._responder(
                 actualizacion,
@@ -1173,7 +1675,13 @@ class InterfazTelegram(CanalMensajeria):
                 )
             return
         if ids is not None and len(ids) == 1:
-            if resultado.accion.value == "listar_usuarios_sistema":
+            if resultado.accion in ACCIONES_OPERACION:
+                texto = f"Servidor: {resultado.nombre_servidor}\n" + formatear_operacion(
+                    resultado.accion.value, resultado.datos
+                )
+                for mensaje in dividir_texto(texto, LIMITE_MENSAJE_TELEGRAM):
+                    await self._responder(actualizacion, mensaje)
+            elif resultado.accion.value == "listar_usuarios_sistema":
                 for mensaje in formatear_listado_usuarios(
                     resultado.nombre_servidor,
                     resultado.sistema_operativo,
@@ -1211,6 +1719,8 @@ class InterfazTelegram(CanalMensajeria):
                     f"RAM {self._formatear_porcentaje(elemento.datos.get('memoria_porcentaje'))}, "
                     f"disco {self._formatear_porcentaje(elemento.datos.get('disco_porcentaje'))}"
                 )
+            elif resultado.accion in ACCIONES_OPERACION and elemento.datos:
+                detalle = resumir_operacion(resultado.accion.value, elemento.datos)
             elif resultado.accion.value.endswith("servicio") and elemento.datos:
                 detalle = f"servicio {elemento.datos.get('estado', 'no disponible')}"
             elif resultado.accion.value == "listar_usuarios_sistema" and elemento.datos:
@@ -1326,6 +1836,80 @@ class InterfazTelegram(CanalMensajeria):
             )
         return encabezado + "Reinicio programado en 60 segundos."
 
+    async def operacion_monitoreo(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        comando = actualizacion.effective_message.text.split()[0].split("@")[0].lstrip("/")
+        try:
+            if comando == "monitoreo" and contexto.args:
+                datos = interpretar_umbrales(contexto.args)
+                seleccion = self._obtener_seleccion(contexto)
+                if (
+                    seleccion is None
+                    or seleccion.ids_servidores is None
+                    or len(seleccion.ids_servidores) != 1
+                ):
+                    await self._responder(
+                        actualizacion, "Selecciona un solo servidor para configurar sus umbrales."
+                    )
+                    return
+                await self._gestor.configurar_monitoreo(
+                    acceso[0], acceso[1], seleccion.ids_servidores[0], datos
+                )
+                await self._responder(
+                    actualizacion,
+                    "Política de monitoreo guardada. Las notificaciones requieren el proceso de monitoreo y un destino suscrito activos.",
+                )
+                return
+            if comando == "alertas" and (
+                len(contexto.args) > 1
+                or (contexto.args and contexto.args[0] not in {"activa", "recuperada", "todas"})
+            ):
+                raise ValueError("filtro no válido")
+            filtro = contexto.args[0] if contexto.args else "activa"
+            registros = await self._gestor.consultar_monitoreo(
+                acceso[0],
+                acceso[1],
+                configuraciones=comando == "monitoreo",
+                estado=None if filtro == "todas" else EstadoAlerta(filtro),
+            )
+            for parte in dividir_texto(
+                formatear_monitoreo(registros, comando == "monitoreo"), LIMITE_MENSAJE_TELEGRAM
+            ):
+                await self._responder(actualizacion, parte)
+        except (ValueError, ValidationError):
+            await self._responder(
+                actualizacion,
+                "Uso: /alertas [activa|recuperada|todas] o /monitoreo [cpu ram disco [servicios...]]. Umbrales: 0 a 100.",
+            )
+        except ErrorHermes as error:
+            await self._responder(actualizacion, error.mensaje)
+
+    async def operacion_ampliada(self, actualizacion: Update, contexto: CallbackContext) -> None:
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        comando = actualizacion.effective_message.text.split()[0].split("@")[0].lstrip("/")
+        try:
+            codigo, solicitud, sensible = interpretar_operacion_chat(comando, contexto.args)
+        except (ValueError, ErrorHermes):
+            await self._responder(
+                actualizacion, f"Uso correcto: /{comando} {COMANDOS_OPERACION[comando][1]}"
+            )
+            return
+        if sensible:
+            await self._solicitar_accion_sensible(
+                actualizacion,
+                contexto,
+                codigo,
+                solicitud,
+                f"detener el proceso {solicitud.parametros['id_proceso']} (forzado: {solicitud.parametros['forzar']})",
+                acceso=acceso,
+            )
+        else:
+            await self._ejecutar_accion(actualizacion, contexto, codigo, solicitud, acceso=acceso)
+
     async def obtener_diagnostico(
         self,
         actualizacion: Update,
@@ -1350,9 +1934,116 @@ class InterfazTelegram(CanalMensajeria):
             SolicitudEjecucionAccion(),
         )
 
+    async def _elegir_servidor_para_menu(
+        self, actualizacion: Update, contexto: CallbackContext, elegir: AccionMenu
+    ) -> None:
+        acceso = await self._autorizar(actualizacion)
+        if acceso is None:
+            return
+        seleccion = self._obtener_seleccion(contexto)
+        if (
+            seleccion is not None
+            and seleccion.ids_servidores
+            and len(seleccion.ids_servidores) == 1
+        ):
+            await elegir(actualizacion, contexto, acceso, seleccion.ids_servidores[0])
+            return
+        try:
+            servidores = await self._gestor.consultar_servidores(acceso[0], acceso[1])
+        except ErrorHermes as error:
+            await self._responder(
+                actualizacion, f"No fue posible consultar servidores: {error.mensaje}"
+            )
+            return
+        await self._abrir_menu(
+            actualizacion,
+            contexto,
+            "Elige la VPS para esta operación.",
+            [(servidor.nombre, servidor.id_servidor) for servidor in servidores],
+            elegir,
+        )
+
+    async def _menu_accion_remota(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        catalogo: Literal["procesos", "servicios"],
+        codigo_accion: str,
+        *,
+        verbo: str | None = None,
+    ) -> None:
+        async def listar(
+            actualizacion: Update,
+            contexto: CallbackContext,
+            acceso: AccesoTelegram,
+            servidor: ValorMenu,
+        ) -> None:
+            id_servidor = int(servidor)
+            try:
+                lineas = await self._gestor.listar_opciones_remotas(
+                    acceso[0], acceso[1], id_servidor, catalogo
+                )
+            except ErrorHermes as error:
+                await self._responder(
+                    actualizacion, f"No fue posible consultar {catalogo}: {error.mensaje}"
+                )
+                return
+
+            async def aplicar(
+                actualizacion: Update,
+                contexto: CallbackContext,
+                acceso: AccesoTelegram,
+                valor: ValorMenu,
+            ) -> None:
+                seleccion = SeleccionServidores(ids_servidores=[id_servidor])
+                parametro = "id_proceso" if catalogo == "procesos" else "nombre_servicio"
+                datos = SolicitudEjecucionAccion(parametros={parametro: valor})
+                if verbo is None:
+                    await self._ejecutar_accion(
+                        actualizacion,
+                        contexto,
+                        codigo_accion,
+                        datos,
+                        seleccion=seleccion,
+                        acceso=acceso,
+                    )
+                else:
+                    await self._solicitar_accion_sensible(
+                        actualizacion,
+                        contexto,
+                        codigo_accion,
+                        datos,
+                        f"{verbo} el servicio {valor}",
+                        seleccion=seleccion,
+                        acceso=acceso,
+                    )
+
+            opciones: list[tuple[str, ValorMenu]] = []
+            for linea in lineas:
+                if catalogo == "procesos":
+                    partes = linea.split(maxsplit=1)
+                    if len(partes) == 2:
+                        pid = self._convertir_entero_acotado(partes[0], MAX_ID_PROCESO)
+                        if pid is not None:
+                            opciones.append((f"{partes[1][:50]} · PID {pid}", pid))
+                else:
+                    try:
+                        servicio = ParametrosServicio(nombre_servicio=linea)
+                    except ValidationError:
+                        continue
+                    opciones.append((servicio.nombre_servicio, servicio.nombre_servicio))
+            await self._abrir_menu(
+                actualizacion, contexto, f"Elige en la lista de {catalogo}.", opciones, aplicar
+            )
+
+        await self._elegir_servidor_para_menu(actualizacion, contexto, listar)
+
     async def consultar_proceso(self, actualizacion: Update, contexto: CallbackContext) -> None:
         """Valida sintaxis básica y deja el rango al esquema central de la acción."""
 
+        if not contexto.args:
+            await self._menu_accion_remota(actualizacion, contexto, "procesos", "consultar_proceso")
+            return
         id_proceso = (
             self._convertir_entero_acotado(contexto.args[0], MAX_ID_PROCESO)
             if len(contexto.args) == 1
@@ -1376,6 +2067,11 @@ class InterfazTelegram(CanalMensajeria):
     ) -> None:
         """Consulta un nombre exacto mediante el catálogo común."""
 
+        if not contexto.args:
+            await self._menu_accion_remota(
+                actualizacion, contexto, "servicios", "consultar_servicio"
+            )
+            return
         if len(contexto.args) != 1:
             if await self._autorizar(actualizacion) is not None:
                 await self._responder(actualizacion, "Uso correcto: /servicio <nombre>.")
@@ -1405,6 +2101,150 @@ class InterfazTelegram(CanalMensajeria):
             contexto,
             "listar_usuarios_sistema",
             SolicitudEjecucionAccion(),
+        )
+
+    async def _menu_cuentas(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        codigo_accion: str,
+        verbo: str,
+        *,
+        operacion_grupo: Literal["agregar", "quitar"] | None = None,
+    ) -> None:
+        async def listar(
+            actualizacion: Update,
+            contexto: CallbackContext,
+            acceso: AccesoTelegram,
+            servidor: ValorMenu,
+        ) -> None:
+            id_servidor = int(servidor)
+            try:
+                resultado = await self._gestor.ejecutar_accion(
+                    acceso[0],
+                    acceso[1],
+                    id_servidor,
+                    "listar_usuarios_sistema",
+                    SolicitudEjecucionAccion(),
+                )
+            except ErrorHermes as error:
+                await self._responder(
+                    actualizacion, f"No fue posible listar cuentas: {error.mensaje}"
+                )
+                return
+
+            cuentas = {}
+            opciones: list[tuple[str, ValorMenu]] = []
+            for cuenta in resultado.datos.get("usuarios", []):
+                if cuenta.get("cuenta_protegida"):
+                    continue
+                try:
+                    nombre = ParametrosNombreUsuarioSistema(
+                        nombre_usuario=cuenta["nombre_usuario"]
+                    ).nombre_usuario
+                except (KeyError, ValidationError):
+                    continue
+                cuentas[nombre] = tuple(cuenta.get("grupos", []))
+                opciones.append((f"{nombre} · {cuenta.get('estado', 'desconocido')}", nombre))
+
+            async def elegir(
+                actualizacion: Update,
+                contexto: CallbackContext,
+                acceso: AccesoTelegram,
+                cuenta: ValorMenu,
+            ) -> None:
+                nombre = str(cuenta)
+                if operacion_grupo is not None:
+                    await self._menu_grupos_de_cuenta(
+                        actualizacion,
+                        contexto,
+                        acceso,
+                        id_servidor,
+                        nombre,
+                        cuentas[nombre],
+                        operacion_grupo,
+                    )
+                    return
+                await self._solicitar_accion_sensible(
+                    actualizacion,
+                    contexto,
+                    codigo_accion,
+                    SolicitudEjecucionAccion(parametros={"nombre_usuario": nombre}),
+                    f"{verbo} la cuenta {nombre}",
+                    acceso=acceso,
+                    seleccion=SeleccionServidores(ids_servidores=[id_servidor]),
+                )
+
+            await self._abrir_menu(
+                actualizacion, contexto, "Elige una cuenta local.", opciones, elegir
+            )
+
+        await self._elegir_servidor_para_menu(actualizacion, contexto, listar)
+
+    async def _menu_grupos_de_cuenta(
+        self,
+        actualizacion: Update,
+        contexto: CallbackContext,
+        acceso: AccesoTelegram,
+        id_servidor: int,
+        nombre_usuario: str,
+        grupos_actuales: tuple[str, ...],
+        operacion: Literal["agregar", "quitar"],
+    ) -> None:
+        grupos = grupos_actuales
+        if operacion == "agregar":
+            try:
+                disponibles = await self._gestor.listar_opciones_remotas(
+                    acceso[0], acceso[1], id_servidor, "grupos"
+                )
+            except ErrorHermes as error:
+                await self._responder(
+                    actualizacion, f"No fue posible listar grupos: {error.mensaje}"
+                )
+                return
+            grupos = tuple(grupo for grupo in disponibles if grupo not in grupos_actuales)
+
+        opciones: list[tuple[str, ValorMenu]] = []
+        for grupo in grupos:
+            try:
+                datos = ParametrosCambioGrupoUsuarioSistema(
+                    nombre_usuario=nombre_usuario,
+                    nombre_grupo=grupo,
+                    operacion_grupo=operacion,
+                )
+            except ValidationError:
+                continue
+            opciones.append((datos.nombre_grupo, datos.nombre_grupo))
+
+        async def elegir(
+            actualizacion: Update,
+            contexto: CallbackContext,
+            acceso: AccesoTelegram,
+            grupo: ValorMenu,
+        ) -> None:
+            await self._solicitar_accion_sensible(
+                actualizacion,
+                contexto,
+                "cambiar_grupo_usuario_sistema",
+                SolicitudEjecucionAccion(
+                    parametros={
+                        "nombre_usuario": nombre_usuario,
+                        "nombre_grupo": grupo,
+                        "operacion_grupo": operacion,
+                        "autorizar_cuenta_protegida": False,
+                    }
+                ),
+                f"{operacion} la cuenta {nombre_usuario} en el grupo {grupo}",
+                acceso=acceso,
+                seleccion=SeleccionServidores(ids_servidores=[id_servidor]),
+            )
+
+        await self._abrir_menu(
+            actualizacion,
+            contexto,
+            f"Elige el grupo local para {nombre_usuario}.",
+            opciones,
+            elegir,
         )
 
     async def crear_usuario_sistema(
@@ -1440,9 +2280,18 @@ class InterfazTelegram(CanalMensajeria):
         self,
         actualizacion: Update,
         contexto: CallbackContext,
-        operacion: str,
+        operacion: Literal["agregar", "quitar"],
         comando: str,
     ) -> None:
+        if not contexto.args:
+            await self._menu_cuentas(
+                actualizacion,
+                contexto,
+                "cambiar_grupo_usuario_sistema",
+                operacion,
+                operacion_grupo=operacion,
+            )
+            return
         if len(contexto.args) < 2:
             if await self._autorizar(actualizacion) is not None:
                 await self._responder(
@@ -1493,6 +2342,9 @@ class InterfazTelegram(CanalMensajeria):
         verbo: str,
         comando: str,
     ) -> None:
+        if not contexto.args:
+            await self._menu_cuentas(actualizacion, contexto, codigo_accion, verbo)
+            return
         if len(contexto.args) != 1:
             if await self._autorizar(actualizacion) is not None:
                 await self._responder(
@@ -1560,13 +2412,16 @@ class InterfazTelegram(CanalMensajeria):
         codigo_accion: str,
         solicitud: SolicitudEjecucionAccion,
         descripcion: str,
+        *,
+        seleccion: SeleccionServidores | None = None,
+        acceso: AccesoTelegram | None = None,
     ) -> None:
         """Crea una confirmación de un uso tras validar permiso y parámetros."""
 
-        acceso = await self._autorizar(actualizacion)
+        acceso = acceso or await self._autorizar(actualizacion)
         if acceso is None:
             return
-        seleccion = self._obtener_seleccion(contexto)
+        seleccion = seleccion or self._obtener_seleccion(contexto)
         if seleccion is None:
             await self._responder(actualizacion, "Selecciona primero uno o más servidores.")
             return
@@ -1636,6 +2491,11 @@ class InterfazTelegram(CanalMensajeria):
         verbo: str,
         comando: str,
     ) -> None:
+        if not contexto.args:
+            await self._menu_accion_remota(
+                actualizacion, contexto, "servicios", codigo_accion, verbo=verbo
+            )
+            return
         if len(contexto.args) != 1:
             if await self._autorizar(actualizacion) is not None:
                 await self._responder(
@@ -1763,9 +2623,21 @@ class InterfazTelegram(CanalMensajeria):
             return
         pendiente_accion = contexto.user_data.pop(CLAVE_CONFIRMACION_ACCION, None)
         pendiente_despliegue = contexto.user_data.pop(CLAVE_CONFIRMACION_DESPLIEGUE, None)
+        pendiente_alta = contexto.user_data.pop(CLAVE_ALTA_SERVIDOR, None)
+        menu = contexto.user_data.pop(CLAVE_MENU, None)
+        datos_despliegue = contexto.user_data.pop(CLAVE_DATOS_DESPLIEGUE, None)
         texto = (
             "Confirmación cancelada."
-            if pendiente_accion is not None or pendiente_despliegue is not None
+            if any(
+                pendiente is not None
+                for pendiente in (
+                    pendiente_accion,
+                    pendiente_despliegue,
+                    pendiente_alta,
+                    menu,
+                    datos_despliegue,
+                )
+            )
             else "No hay confirmaciones pendientes."
         )
         await self._responder(actualizacion, texto)

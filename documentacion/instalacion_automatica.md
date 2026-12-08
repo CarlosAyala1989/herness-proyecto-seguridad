@@ -1,6 +1,6 @@
 # Instalación con un comando
 
-En **Ubuntu 24.04 con systemd**, abre una terminal y ejecuta con tu usuario
+En **Ubuntu 24.04, Debian 12 o Debian 13 con systemd**, abre una terminal y ejecuta con tu usuario
 normal, desde cualquier carpeta:
 
 ```bash
@@ -76,11 +76,15 @@ muestra el commit descargado.
 
 ## Lo que hace el instalador
 
-1. Comprueba Ubuntu 24.04 y systemd, descarga el programa y valida que contenga
+1. Comprueba la distribución y systemd, descarga el programa y valida que contenga
    los archivos necesarios. La primera descarga se prepara en una carpeta
    temporal y solo se instala si termina correctamente.
-2. Instala Python 3.12, su soporte de entornos virtuales, certificados, curl y
-   Docker Compose. Reutiliza Docker si ya está instalado.
+2. Prepara Python 3.12, certificados, curl y Docker Compose. Ubuntu usa los
+   paquetes de la distribución. Debian obtiene Python 3.12 mediante uv para
+   crear `.venv` sin sustituir Python del sistema. Reutiliza Docker y Compose
+   si systemd puede usarlos. Si falta Compose en Debian 13, instala el paquete
+   `docker-compose`. En Debian 12 sin el paquete oficial de Docker, verifica e
+   instala un complemento Compose v2 para amd64 o arm64.
 3. Prepara `.venv` e instala Hermes con sus dependencias de ejecución.
 4. Crea `.env` con permisos `600` y contraseñas aleatorias independientes para
    MariaDB. No es necesario inventar ni introducir esas contraseñas.
@@ -130,10 +134,17 @@ proveedores y acceso SSH a los equipos de destino.
 
 ## Preparar los servidores
 
-La instalación deja Hermes funcionando, pero no presupone qué equipos tienes
-autorización para administrar. Después registra el inventario mediante la API
-local y prepara OpenSSH en cada destino siguiendo
-[`conexiones_ssh.md`](conexiones_ssh.md).
+Prepara OpenSSH en cada destino y ejecuta este comando desde la carpeta donde
+instalaste Hermes, con el mismo usuario que ejecutó el instalador:
+
+```bash
+.venv/bin/python -m aplicacion.comandos.registrar_servidor
+```
+
+El asistente verifica la identidad del host, la autenticación por clave y la
+plataforma antes de añadir el equipo al inventario. Repite el comando por VPS
+y usa `127.0.0.1` al añadir la central. La API local también permite administrar
+el inventario. [Guía de conexiones SSH](conexiones_ssh.md)
 
 Para los servicios que arrancan al reiniciar, utiliza preferentemente claves
 de archivo dentro de `.secretos/claves_ssh`, propiedad del usuario que ejecutó
@@ -194,7 +205,7 @@ los permisos del archivo, las interrupciones y el flujo Bash con Docker, apt y
 systemd simulados. Otras pruebas ejecutan `curl | bash` con un servidor HTTP
 local, Git real sobre un repositorio de prueba y una terminal PTY: comprueban
 la descarga, las respuestas del asistente, las actualizaciones y la conservación
-de secretos. Instalar desde cero en una VM Ubuntu 24.04, reiniciarla y validar
+de secretos. Instalar desde cero en una VM, reiniciarla y validar
 los proveedores con credenciales reales sigue siendo la prueba de aceptación
 del instalador. Las guías manuales continúan disponibles en
 [`instalacion_local.md`](instalacion_local.md).

@@ -219,7 +219,11 @@ async def _ejecutar_objetivo(
             id_servidor=resultado.id_servidor,
             nombre_servidor=resultado.nombre_servidor,
             sistema_operativo=resultado.sistema_operativo,
-            estado="completada",
+            estado=resultado.estado,
+            codigo_error="comando_ssh_fallido" if resultado.estado == "error" else None,
+            mensaje_error="El comando remoto terminó con salida distinta de cero."
+            if resultado.estado == "error"
+            else None,
             datos=resultado.datos,
             duracion_ms=round((perf_counter() - inicio) * 1_000, 2),
         )

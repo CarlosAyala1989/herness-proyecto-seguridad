@@ -335,6 +335,25 @@ async def test_identidad_no_vinculada_informa_ids_sin_ejecutar(
     gestor.consultar_servidores.assert_not_awaited()
 
 
+async def test_alta_simple_slack_pide_contrasena_para_un_host_conocido(interfaz):
+    adaptador, gestor = interfaz
+    gestor.comprobar_acceso.return_value = "Administrador"
+    alta = SimpleNamespace(conocida=True)
+    gestor.iniciar_registro.return_value = alta
+    gestor.finalizar_registro.return_value = _servidor()
+    respuestas = RespuestasSlack()
+    await adaptador.recibir_comando(
+        RespuestasSlack(), _comando("registrar_servidor VPS1 192.0.2.10 22 operador"), respuestas
+    )
+    assert "/hermes clave_servidor" in respuestas.llamadas[-1]["text"]
+    await adaptador.recibir_comando(
+        RespuestasSlack(), _comando("clave_servidor clave con espacios"), respuestas
+    )
+    gestor.finalizar_registro.assert_awaited_once()
+    assert gestor.finalizar_registro.await_args.args[2:] == (alta, "clave con espacios")
+    assert all("clave con espacios" not in item["text"] for item in respuestas.llamadas)
+
+
 @pytest.mark.asyncio
 async def test_seleccion_individual_reutiliza_motor_comun(
     interfaz: tuple[InterfazSlack, AsyncMock],
@@ -520,3 +539,44 @@ def test_construye_bolt_asincrono_sin_abrir_la_red() -> None:
     aplicacion = crear_aplicacion_slack(_configuracion(), gestor)
 
     assert len(aplicacion._async_listeners) == 3
+
+
+async def test_slack_expone_puertos_y_confirmacion_de_proceso(interfaz):
+    adaptador, gestor = interfaz
+    gestor.consultar_servidor.return_value = _servidor()
+    gestor.ejecutar_accion.return_value = ResultadoAccionRespuesta(
+        id_servidor=7,
+        nombre_servidor="laboratorio",
+        sistema_operativo=SistemaOperativo.LINUX,
+        accion=CodigoAccion.CONSULTAR_RED,
+        datos={"fuente": "ss", "registros": ["TCP 127.0.0.1:8000"]},
+        duracion_ms=1,
+    )
+    respuestas = RespuestasSlack()
+    await adaptador.recibir_comando(RespuestasSlack(), _comando("seleccionar 7"), respuestas)
+    await adaptador.recibir_comando(RespuestasSlack(), _comando("puertos"), respuestas)
+    assert "127.0.0.1:8000" in respuestas.llamadas[-1]["text"]
+    gestor.ejecutar_accion.reset_mock()
+    gestor.comprobar_accion_sensible.return_value = _servidor()
+    await adaptador.recibir_comando(
+        RespuestasSlack(), _comando("detener_proceso 123 identidad-prueba"), respuestas
+    )
+    gestor.ejecutar_accion.assert_not_awaited()
+    assert gestor.comprobar_accion_sensible.await_args.args[3] == "detener_proceso"
+    assert respuestas.llamadas[-1]["blocks"][1]["elements"][0]["text"]["text"] == "Confirmar"
+
+
+async def test_slack_muestra_alertas_y_configura_monitoreo_del_servidor(interfaz):
+    adaptador, gestor = interfaz
+    gestor.consultar_servidor.return_value = _servidor()
+    gestor.consultar_monitoreo.return_value = []
+    respuestas = RespuestasSlack()
+    await adaptador.recibir_comando(RespuestasSlack(), _comando("alertas"), respuestas)
+    assert "No hay alertas" in respuestas.llamadas[-1]["text"]
+    await adaptador.recibir_comando(RespuestasSlack(), _comando("seleccionar 7"), respuestas)
+    await adaptador.recibir_comando(
+        RespuestasSlack(), _comando("monitoreo 80 85 90 ssh.service"), respuestas
+    )
+    argumentos = gestor.configurar_monitoreo.await_args.args
+    assert argumentos[2] == 7 and argumentos[3].umbral_memoria == 85
+    assert argumentos[3].servicios_criticos == ["ssh.service"]
