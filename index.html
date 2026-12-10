@@ -3,111 +3,316 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#071014" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Hermes: administración centralizada de servidores Linux y Windows Server desde Telegram y Slack, con seguridad, auditoría y despliegue local."
+      content="Hermes es software de administración remota autohospedado para servidores Linux y Windows, con operaciones autorizadas y auditadas."
     />
-    <title>Hermes — Control total. Un solo núcleo.</title>
+    <title>Hermes — Administración remota autohospedada</title>
     <link rel="icon" type="image/svg+xml" href="icono.svg" />
+    <link rel="preload" href="fuentes/MontserratAlternates-VF.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="fuentes/Inter-Variable.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="estilos.css" />
   </head>
   <body>
     <a class="salto" href="#contenido">Ir al contenido</a>
-    <div class="fondo" aria-hidden="true"></div>
 
-    <header class="cabecera envoltura">
-      <a class="marca" href="#inicio" aria-label="Hermes, ir al inicio">
-        <span class="marca-simbolo" aria-hidden="true">H<span>·</span></span>
-        <span>HERMES</span>
-      </a>
-      <nav class="navegacion" aria-label="Navegación principal">
-        <a href="#plataforma">Plataforma</a>
-        <a href="#arquitectura">Arquitectura</a>
-        <a href="#seguridad">Seguridad</a>
-        <a class="enlace-repositorio" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad">Ver código <span aria-hidden="true">↗</span></a>
-      </nav>
+    <header class="cabecera">
+      <div class="cabecera-interior">
+        <a class="marca" href="#inicio" aria-label="Hermes, ir al inicio">
+          <svg class="marca-icono" viewBox="0 0 48 40" aria-hidden="true">
+            <path d="M4 1c6.2 9 19.1 13 40 15 3 .3 4 2.2 2 4.4L38 29C23 28 10 22 4 14 1 10 1 5 4 1Z" fill="currentColor" />
+            <path d="M1.5 15c7 7 21 11 43.5 12l-8 8C21 33 7 27 1.5 21 0 19 0 17 1.5 15Z" fill="currentColor" />
+            <path d="M9 28.5c5 2.7 12 4.2 22 4.8L20 40 5 35c-2-1-1-4.5 4-6.5Z" fill="currentColor" />
+          </svg>
+          <span>HERMES</span>
+        </a>
+        <nav class="navegacion" aria-label="Navegación principal">
+          <a href="#producto">Producto</a>
+          <a href="#seguridad">Seguridad</a>
+          <a href="#instalacion">Instalación</a>
+        </nav>
+      </div>
     </header>
 
     <main id="contenido">
-      <section class="heroe envoltura" id="inicio" aria-labelledby="titulo-principal">
-        <div class="heroe-texto">
-          <p class="etiqueta"><span class="punto-vivo" aria-hidden="true"></span> PROYECTO DE ADMINISTRACIÓN REMOTA</p>
-          <h1 id="titulo-principal">Muchos servidores.<br /><em>Un solo centro de control.</em></h1>
-          <p class="heroe-descripcion">
-            Hermes conecta Telegram y Slack con un backend común para administrar
-            servidores Linux y Windows Server de forma controlada, auditable y
-            preparada para crecer.
+      <section class="hero-principal" id="inicio" aria-label="Hermes, administración remota autohospedada">
+        <div class="intro" aria-labelledby="titulo-principal">
+          <h1 id="titulo-principal">
+            <span>Administración remota,</span>
+            <span>bajo tu control.</span>
+          </h1>
+          <p class="intro-descripcion">
+            Instala Hermes en tu VPS y gestiona servidores Linux y Windows con operaciones autorizadas y auditadas.
           </p>
           <div class="acciones">
-            <a class="boton boton-primario" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad">Explorar el proyecto <span aria-hidden="true">↗</span></a>
-            <a class="boton boton-secundario" href="#arquitectura">Cómo funciona <span aria-hidden="true">↓</span></a>
-          </div>
-          <div class="indicadores" aria-label="Datos del proyecto">
-            <div><strong>14</strong><span>hitos implementados</span></div>
-            <div><strong>2</strong><span>canales, un backend</span></div>
-            <div><strong>∞</strong><span>servidores en inventario</span></div>
+            <a
+              class="boton boton-primario"
+              href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/instalacion_automatica.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3" />
+              </svg>
+              <span>Instalar Hermes</span>
+            </a>
+            <a
+              class="boton boton-secundario"
+              href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 19c-4.4 1.4-4.4-2.2-6.2-2.2M15.2 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.5-1.3 5.5-6a4.7 4.7 0 0 0-1.3-3.3 4.4 4.4 0 0 0-.1-3.3s-1.1-.3-3.5 1.3a12.1 12.1 0 0 0-6.3 0C6.3 2.4 5.2 2.7 5.2 2.7a4.4 4.4 0 0 0-.1 3.3 4.7 4.7 0 0 0-1.3 3.3c0 4.7 2.8 5.7 5.5 6a3 3 0 0 0-.8 2.3V21" />
+              </svg>
+              <span>Ver repositorio</span>
+            </a>
           </div>
         </div>
 
-        <div class="heroe-visual" aria-label="Representación conceptual del panel de Hermes">
-          <div class="halo halo-uno" aria-hidden="true"></div>
-          <div class="halo halo-dos" aria-hidden="true"></div>
-          <div class="panel">
-            <div class="panel-barra"><span class="panel-luces" aria-hidden="true"><i></i><i></i><i></i></span><span>hermes / centro de control</span><span class="panel-seguro">● CONEXIÓN SEGURA</span></div>
-            <div class="panel-cuerpo">
-              <div class="panel-superior"><span>INVENTARIO ACTIVO</span><span>● SISTEMA OPERATIVO MIXTO</span></div>
-              <div class="fila-servidor"><span class="icono-servidor" aria-hidden="true">⌘</span><span class="datos-servidor"><strong>linux-lab-01</strong><small>Linux · SSH verificado</small></span><span class="estado">DISPONIBLE</span></div>
-              <div class="fila-servidor"><span class="icono-servidor icono-windows" aria-hidden="true">▦</span><span class="datos-servidor"><strong>windows-lab-01</strong><small>Windows Server · Adaptador dedicado</small></span><span class="estado estado-pendiente">LISTO PARA VM</span></div>
-              <div class="panel-linea" aria-hidden="true"><span></span></div>
-              <div class="terminal"><span class="terminal-comando">$ hermes diagnostico</span><br /><span class="terminal-respuesta">→ solicitud validada<br />→ permiso comprobado<br />→ resultado auditado</span><span class="cursor" aria-hidden="true">▌</span></div>
+        <section class="arquitectura" aria-labelledby="titulo-arquitectura">
+          <h2 class="visualmente-oculto" id="titulo-arquitectura">Arquitectura de Hermes</h2>
+          <div class="diagrama" role="group" aria-label="Telegram y Slack se conectan al backend de Hermes en tu VPS, que administra servidores Linux y Windows mediante SSH verificado">
+            <div class="canales" aria-label="Canales de operación">
+              <article class="nodo nodo-canal">
+                <svg class="icono-telegram" viewBox="0 0 60 60" aria-hidden="true">
+                  <circle cx="30" cy="30" r="30" fill="#08a7e8" />
+                  <path d="m45 17-6.2 29c-.5 2-1.7 2.5-3.4 1.6l-9.4-6.9-4.5 4.4c-.5.5-.9.9-1.8.9l.7-9.6L38 22.1c.7-.6-.2-1-1-.4L18.1 33.6l-9.3-2.9c-2-.6-2-2 .4-2.9l33.9-13c1.6-.6 3-.1 2 2.2Z" fill="#fff" />
+                </svg>
+                <strong>Telegram</strong>
+              </article>
+              <article class="nodo nodo-canal">
+                <svg class="icono-slack" viewBox="0 0 60 60" aria-hidden="true">
+                  <rect x="17" y="2" width="10" height="28" rx="5" fill="#36c5f0" />
+                  <rect x="22" y="15" width="30" height="10" rx="5" fill="#2eb67d" />
+                  <rect x="2" y="32" width="30" height="10" rx="5" fill="#ecb22e" />
+                  <rect x="32" y="22" width="10" height="30" rx="5" fill="#e01e5a" />
+                </svg>
+                <strong>Slack</strong>
+              </article>
+            </div>
+
+            <svg class="flecha-movil" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v18m-7-7 7 7 7-7" />
+            </svg>
+
+            <svg class="conector conector-entrada" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 1h35v69h58M0 139h35V70" />
+              <path d="m88 63 10 7-10 7" />
+            </svg>
+
+            <section class="backend" aria-labelledby="titulo-backend">
+              <div class="backend-encabezado">
+                <svg class="marca-backend" viewBox="0 0 48 40" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M4 1c6.2 9 19.1 13 40 15 3 .3 4 2.2 2 4.4L38 29C23 28 10 22 4 14 1 10 1 5 4 1Z" fill="currentColor" />
+                  <path d="M1.5 15c7 7 21 11 43.5 12l-8 8C21 33 7 27 1.5 21 0 19 0 17 1.5 15Z" fill="currentColor" />
+                  <path d="M9 28.5c5 2.7 12 4.2 22 4.8L20 40 5 35c-2-1-1-4.5 4-6.5Z" fill="currentColor" />
+                </svg>
+                <h3 id="titulo-backend">Hermes</h3>
+              </div>
+              <p class="backend-subtitulo">Backend (en tu VPS)</p>
+              <div class="controles" aria-label="Controles del backend">
+                <div class="control-card">
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <circle cx="16" cy="8.5" r="5.5" />
+                    <path d="M1.5 29v-3.5a14.5 14.5 0 0 1 29 0V29z" />
+                  </svg>
+                  <strong>Identidad</strong>
+                </div>
+                <div class="control-card">
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <path d="M16 2 29 6.5v9c0 7.5-5.5 13-13 15.5C8.5 28.5 3 23 3 15.5v-9z" />
+                  </svg>
+                  <strong>Permisos</strong>
+                </div>
+                <div class="control-card">
+                  <svg viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="3" y="2" width="26" height="28" rx="2.5" />
+                    <path d="M8 10h13M8 15h13M8 20h8" />
+                    <circle cx="23" cy="23" r="5.2" fill="#ffffff" />
+                    <path d="m20.8 23.2 1.5 1.5 3.2-3.4" />
+                  </svg>
+                  <strong>Auditoría</strong>
+                </div>
+              </div>
+            </section>
+
+            <svg class="conector conector-salida" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 70h36V28h56M36 70v42h56" />
+              <path d="m89 21 10 7-10 7m0 77 10 7-10 7" />
+            </svg>
+
+            <div class="servidores" aria-label="Servidores registrados">
+              <h3>Servidores registrados</h3>
+              <div class="lista-servidores">
+                <article class="nodo nodo-servidor">
+                  <svg class="icono-linux" viewBox="0 0 64 64" aria-hidden="true">
+                    <path d="M22 10c0-5 4-8 10-8s10 3 10 8v8H22z" fill="#17191d" />
+                    <ellipse cx="32" cy="39" rx="21" ry="23" fill="#17191d" />
+                    <path d="M20 34c1-9 6-14 12-14s11 5 12 14l-4 5H24z" fill="#fff" />
+                    <ellipse cx="32" cy="43" rx="13" ry="15" fill="#fff" />
+                    <circle cx="27" cy="14" r="2" fill="#fff" />
+                    <circle cx="37" cy="14" r="2" fill="#fff" />
+                    <circle cx="27" cy="14" r=".8" fill="#17191d" />
+                    <circle cx="37" cy="14" r=".8" fill="#17191d" />
+                    <path d="m26 28 6-3 6 3-6 4z" fill="#efb43c" />
+                    <path d="M11 34c-6 7-7 15-4 20 2 3 6 2 8-1l6-13m26-6c6 7 7 15 4 20-2 3-6 2-8-1l-6-13" fill="#17191d" />
+                    <path d="m17 53-8 5 13 3 5-6m25-2 8 5-13 3-5-6" fill="#efb43c" />
+                  </svg>
+                  <strong>Linux</strong>
+                  <svg class="icono-servidor" viewBox="0 0 64 52" aria-hidden="true">
+                    <rect x="3" y="3" width="58" height="20" rx="5" />
+                    <rect x="3" y="29" width="58" height="20" rx="5" />
+                    <circle cx="13" cy="13" r="2" />
+                    <circle cx="21" cy="13" r="2" />
+                    <path d="M39 13h13" />
+                    <circle cx="13" cy="39" r="2" />
+                    <circle cx="21" cy="39" r="2" />
+                    <path d="M39 39h13" />
+                  </svg>
+                </article>
+                <article class="nodo nodo-servidor">
+                  <svg class="icono-windows" viewBox="0 0 64 64" aria-hidden="true">
+                    <path d="M2 15 30 10v21H2zm32-6 28-4v26H34zM2 35h28v24L2 54zm32 0h28v28l-28-4z" fill="currentColor" />
+                  </svg>
+                  <strong>Windows</strong>
+                  <svg class="icono-servidor" viewBox="0 0 64 52" aria-hidden="true">
+                    <rect x="3" y="3" width="58" height="20" rx="5" />
+                    <rect x="3" y="29" width="58" height="20" rx="5" />
+                    <circle cx="13" cy="13" r="2" />
+                    <circle cx="21" cy="13" r="2" />
+                    <path d="M39 13h13" />
+                    <circle cx="13" cy="39" r="2" />
+                    <circle cx="21" cy="39" r="2" />
+                    <path d="M39 39h13" />
+                  </svg>
+                </article>
+              </div>
             </div>
           </div>
-          <div class="tarjeta-flotante tarjeta-telegram"><span aria-hidden="true">↗</span> TELEGRAM</div>
-          <div class="tarjeta-flotante tarjeta-slack"><span aria-hidden="true">✳</span> SLACK</div>
+        </section>
+      </section>
+
+      <section class="capacidades" id="producto" aria-labelledby="titulo-capacidades">
+        <h2 class="visualmente-oculto" id="titulo-capacidades">Capacidades principales de Hermes</h2>
+        <div class="lista-capacidades">
+          <article class="capacidad">
+            <div class="capacidad-icono">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="20" rx="7" />
+                <rect x="2" y="26" width="44" height="20" rx="7" />
+                <circle cx="12" cy="12" r="1.7" />
+                <circle cx="18" cy="12" r="1.7" />
+                <circle cx="37" cy="12" r="2" />
+                <circle cx="12" cy="36" r="1.7" />
+                <circle cx="18" cy="36" r="1.7" />
+                <circle cx="37" cy="36" r="2" />
+              </svg>
+            </div>
+            <h3>Inventario</h3>
+            <p>Mantén un registro centralizado<br class="salto-comp" />de tus servidores Linux y Windows<br class="salto-comp" />para administrarlos de forma simple<br class="salto-comp" />y ordenada.</p>
+          </article>
+          <article class="capacidad">
+            <div class="capacidad-icono">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M28 4 10 27h12l-2 17 18-24H26z" />
+              </svg>
+            </div>
+            <h3>Acciones controladas</h3>
+            <p>Ejecuta operaciones administrativas<br class="salto-comp" />autorizadas en tus servidores, con<br class="salto-comp" />permisos por usuario y por acción.</p>
+          </article>
+          <article class="capacidad">
+            <div class="capacidad-icono">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M10 39V28m10 11V19m10 20V10m10 29V5" />
+              </svg>
+            </div>
+            <h3>Monitoreo</h3>
+            <p>Consulta el estado y la salud de tus<br class="salto-comp" />servidores para detectar problemas<br class="salto-comp" />y actuar a tiempo.</p>
+          </article>
+          <article class="capacidad">
+            <div class="capacidad-icono">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path d="m24 2 22 12-22 13L2 14zM2 14v21l22 12 22-12V14M24 27v20" />
+                <path d="M13 8 35 20" />
+              </svg>
+            </div>
+            <h3>Despliegue verificado</h3>
+            <p>Despliega y gestiona aplicaciones o<br class="salto-comp" />servicios de forma controlada, con<br class="salto-comp" />registro de quién hizo qué y cuándo.</p>
+          </article>
+        </div>
+      </section>
+      <section class="seguridad" id="seguridad" aria-labelledby="titulo-seguridad">
+        <div class="encabezado-seccion">
+          <h2 id="titulo-seguridad">Los controles se aplican en cada operación</h2>
+          <p>
+            Telegram, Slack y la API local comparten el mismo backend de permisos, confirmaciones y auditoría.
+            Revisa su implementación en el repositorio.
+          </p>
+        </div>
+        <div class="lista-seguridad">
+          <article class="control-seguridad">
+            <h3>Identidad del operador</h3>
+            <p>Las acciones se asocian a usuarios vinculados y autorizados en cada canal.</p>
+          </article>
+          <article class="control-seguridad">
+            <h3>Permisos por acción</h3>
+            <p>Hermes comprueba el permiso necesario y solicita confirmación para cambios sensibles.</p>
+          </article>
+          <article class="control-seguridad">
+            <h3>Auditoría persistente</h3>
+            <p>El registro conserva quién actuó, qué acción ejecutó, sobre qué servidor y su resultado.</p>
+          </article>
+          <article class="control-seguridad">
+            <h3>SSH con host verificado</h3>
+            <p>Antes de conectar, Hermes compara la huella del servidor con la que registraste.</p>
+          </article>
+        </div>
+        <div class="enlaces-seguridad">
+          <a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/arquitectura.md" target="_blank" rel="noopener noreferrer">Revisar arquitectura y controles</a>
+          <a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/conexiones_ssh.md" target="_blank" rel="noopener noreferrer">Verificación de SSH</a>
         </div>
       </section>
 
-      <section class="franja" aria-label="Principios de Hermes">
-        <div class="envoltura franja-interior"><span>LOCAL PRIMERO</span><i aria-hidden="true">✦</i><span>LINUX + WINDOWS SERVER</span><i aria-hidden="true">✦</i><span>SSH VERIFICADO</span><i aria-hidden="true">✦</i><span>UNA SOLA AUDITORÍA</span></div>
-      </section>
-
-      <section class="seccion envoltura" id="plataforma" aria-labelledby="titulo-plataforma">
-        <div class="encabezado-seccion"><p class="etiqueta">01 / CAPACIDADES</p><h2 id="titulo-plataforma">Administración con alcance.<br /><em>Sin perder el control.</em></h2><p>Las interfaces reciben instrucciones; la lógica, los permisos y la ejecución viven en el mismo núcleo.</p></div>
-        <div class="cuadricula-capacidades">
-          <article class="capacidad"><span class="capacidad-numero">01</span><div class="capacidad-icono" aria-hidden="true">◫</div><h3>Inventario flexible</h3><p>Servidores y grupos persistentes, sin nombres fijos ni límite artificial de tres equipos.</p></article>
-          <article class="capacidad"><span class="capacidad-numero">02</span><div class="capacidad-icono" aria-hidden="true">⌘</div><h3>Operaciones remotas</h3><p>Diagnóstico, servicios, usuarios, archivos y despliegues mediante acciones permitidas.</p></article>
-          <article class="capacidad"><span class="capacidad-numero">03</span><div class="capacidad-icono" aria-hidden="true">⌁</div><h3>Varios servidores</h3><p>Selección individual, por grupo o global, con concurrencia acotada y fallos aislados.</p></article>
-          <article class="capacidad"><span class="capacidad-numero">04</span><div class="capacidad-icono" aria-hidden="true">◷</div><h3>Vigilancia continua</h3><p>Métricas, servicios críticos, alertas deduplicadas y tareas programadas con historial.</p></article>
-        </div>
-      </section>
-
-      <section class="seccion seccion-arquitectura" id="arquitectura" aria-labelledby="titulo-arquitectura">
-        <div class="envoltura">
-          <div class="encabezado-seccion"><p class="etiqueta">02 / ARQUITECTURA</p><h2 id="titulo-arquitectura">Una instrucción.<br /><em>Un flujo verificable.</em></h2></div>
-          <div class="flujo" aria-label="Telegram o Slack pasan por el backend Hermes y llegan a servidores Linux o Windows mediante SSH">
-            <div class="nodo nodo-canales"><span class="nodo-sobretitulo">ENTRADA</span><strong>Telegram <span>+</span> Slack</strong><small>Identidad vinculada</small></div>
-            <span class="conector" aria-hidden="true">→</span>
-            <div class="nodo nodo-central"><span class="nodo-sobretitulo">NÚCLEO</span><strong>Hermes Backend</strong><small>Permisos · Acciones · Auditoría</small></div>
-            <span class="conector" aria-hidden="true">→</span>
-            <div class="nodo nodo-destino"><span class="nodo-sobretitulo">DESTINO</span><strong>Linux <span>+</span> Windows</strong><small>SSH / SFTP verificado</small></div>
+      <section class="instalacion" id="instalacion" aria-labelledby="titulo-instalacion">
+        <div class="instalacion-contenido">
+          <div class="encabezado-seccion">
+            <h2 id="titulo-instalacion">Tu instancia, en tu infraestructura</h2>
+            <p>
+              Instala Hermes en Ubuntu o Debian con systemd. El instalador prepara Python 3.12,
+              MariaDB y los servicios; tú aportas las credenciales de tus canales y registras los servidores.
+            </p>
           </div>
-          <p class="nota-arquitectura">MariaDB conserva inventario, usuarios, permisos, alertas, tareas y auditoría. Los canales nunca ejecutan comandos SSH por su cuenta.</p>
+          <ul class="requisitos-instalacion" aria-label="Requisitos documentados">
+            <li>Ubuntu 24.04</li>
+            <li>Debian 12 o 13</li>
+            <li>Python 3.12</li>
+            <li>MariaDB</li>
+          </ul>
+          <div class="acciones instalacion-acciones">
+            <a class="boton boton-primario" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/instalacion_automatica.md" target="_blank" rel="noopener noreferrer">
+              <span>Abrir guía de instalación</span>
+            </a>
+            <a class="boton boton-secundario" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/instalar.sh" target="_blank" rel="noopener noreferrer">
+              <span>Revisar instalador</span>
+            </a>
+          </div>
         </div>
-      </section>
-
-      <section class="seccion envoltura" id="seguridad" aria-labelledby="titulo-seguridad">
-        <div class="bloque-seguridad">
-          <div><p class="etiqueta">03 / SEGURIDAD POR DISEÑO</p><h2 id="titulo-seguridad">Poder, con<br /><em>límites claros.</em></h2><p>Hermes prioriza operaciones predefinidas. Cada solicitud se autentica, se autoriza y deja rastro. Las acciones sensibles requieren confirmación.</p><a class="enlace-texto" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/auditoria_hitos_1_14.md">Leer la auditoría <span aria-hidden="true">↗</span></a></div>
-          <ul class="lista-seguridad"><li><span>01</span> Identidades vinculadas y roles persistentes</li><li><span>02</span> Huella SSH y <code>known_hosts</code> obligatorios</li><li><span>03</span> Confirmaciones y parámetros validados</li><li><span>04</span> Límites de tiempo, salida y concurrencia</li><li><span>05</span> Auditoría por usuario, acción y servidor</li></ul>
-        </div>
-      </section>
-
-      <section class="seccion cierre" aria-labelledby="titulo-cierre">
-        <div class="envoltura cierre-interior"><p class="etiqueta">CONSTRUIDO PARA UN LABORATORIO REAL</p><h2 id="titulo-cierre">Del entorno local<br /><em>al siguiente servidor.</em></h2><p>El código y las pruebas locales están disponibles. La validación en vivo de Telegram, Slack y máquinas virtuales Windows/Linux queda pendiente de las credenciales y del laboratorio.</p><a class="boton boton-primario" href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad">Abrir repositorio <span aria-hidden="true">↗</span></a></div>
       </section>
     </main>
 
-    <footer class="pie envoltura"><a class="marca" href="#inicio"><span class="marca-simbolo" aria-hidden="true">H<span>·</span></span><span>HERMES</span></a><p>Administración centralizada. Seguridad en cada paso.</p><a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad">Código en GitHub ↗</a></footer>
+    <footer class="pie">
+      <a class="marca marca-pie" href="#inicio" aria-label="Hermes, volver al inicio">
+        <svg class="marca-icono" viewBox="0 0 48 40" aria-hidden="true">
+          <path d="M4 1c6.2 9 19.1 13 40 15 3 .3 4 2.2 2 4.4L38 29C23 28 10 22 4 14 1 10 1 5 4 1Z" fill="currentColor" />
+          <path d="M1.5 15c7 7 21 11 43.5 12l-8 8C21 33 7 27 1.5 21 0 19 0 17 1.5 15Z" fill="currentColor" />
+          <path d="M9 28.5c5 2.7 12 4.2 22 4.8L20 40 5 35c-2-1-1-4.5 4-6.5Z" fill="currentColor" />
+        </svg>
+        <span>HERMES</span>
+      </a>
+      <a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad" target="_blank" rel="noopener noreferrer">Código fuente en GitHub</a>
+    </footer>
   </body>
 </html>
