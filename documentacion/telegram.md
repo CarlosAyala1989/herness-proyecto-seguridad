@@ -20,11 +20,13 @@ cambiar y se guarda, si se desea, solo como referencia visual. El teléfono no s
 utiliza: un bot no lo recibe por defecto y un contacto compartido no sustituye
 la identidad de la actualización.
 
-El bot obedece exclusivamente al propietario fijado en
-`HERMES_ID_PROPIETARIO_TELEGRAM`. Otros usuarios quedan bloqueados aunque tengan
-un vínculo activo y rol de administrador en MariaDB. Si el ID no está configurado,
-el bot solo deniega el acceso e informa el ID del remitente para completar la
-instalación; no ejecuta órdenes ni envía notificaciones automáticas.
+El propietario se fija en `HERMES_ID_PROPIETARIO_TELEGRAM`. Los IDs incluidos en
+`HERMES_IDS_ADICIONALES_TELEGRAM` pueden usar el bot como alias de esa misma cuenta
+Hermes: heredan sus roles y permisos, y la auditoría conserva el ID real del
+remitente. La identidad vinculada del propietario debe seguir activa. Si el
+propietario no está configurado, el bot solo deniega el acceso e informa el ID
+del remitente para completar la instalación; no ejecuta órdenes ni envía
+notificaciones automáticas.
 
 La API del bot no indica quién lo creó en BotFather. El administrador del
 servidor debe fijar explícitamente a esa persona desde la terminal. No se
@@ -35,13 +37,13 @@ cambia los permisos. Los botones y comandos vuelven a comprobar el mismo ID.
 Para aceptar una operación deben cumplirse todas estas condiciones:
 
 1. La conversación es privada.
-2. El identificador numérico coincide con el propietario configurado.
-3. El identificador de Telegram tiene un vínculo activo en
-   `identidades_mensajeria`.
-4. El usuario de Hermes vinculado está activo.
-5. Al menos uno de sus roles concede el permiso necesario.
-6. La selección de servidores existe y respeta el máximo configurado.
-7. Los parámetros cumplen el esquema cerrado de la acción.
+2. El identificador numérico coincide con el propietario o figura en
+   `HERMES_IDS_ADICIONALES_TELEGRAM`.
+3. El propietario tiene un vínculo activo en `identidades_mensajeria` y su usuario
+   Hermes está activo.
+4. Al menos uno de los roles de esa cuenta concede el permiso necesario.
+5. La selección de servidores existe y respeta el máximo configurado.
+6. Los parámetros cumplen el esquema cerrado de la acción.
 
 Una identidad desconocida recibe una denegación y su propio identificador para
 que el administrador pueda vincularla. El intento queda auditado sin copiar el
@@ -61,6 +63,7 @@ Configuración local:
 HERMES_TELEGRAM_HABILITADO=true
 HERMES_TOKEN_TELEGRAM=token_real_entregado_por_botfather
 HERMES_ID_PROPIETARIO_TELEGRAM=
+HERMES_IDS_ADICIONALES_TELEGRAM=[]
 HERMES_TIEMPO_CONFIRMACION_TELEGRAM_SEGUNDOS=60
 HERMES_MAX_SERVIDORES_MOSTRADOS_TELEGRAM=50
 ```
@@ -114,6 +117,18 @@ La vinculación y el propietario se conservan después del reinicio. Cambiar de
 propietario requiere ejecutar de nuevo el comando local con el ID correcto y
 reiniciar los procesos; editar datos o roles en MariaDB no autoriza a otro ID.
 Revocar el vínculo del propietario no promueve automáticamente a otra persona.
+
+Para permitir que otra cuenta de Telegram use esa misma cuenta Hermes y herede
+sus permisos, agrega su ID a la lista JSON del `.env`, conservando cualquier otro
+ID ya autorizado. Por ejemplo:
+
+```dotenv
+HERMES_IDS_ADICIONALES_TELEGRAM=[5370588087]
+```
+
+Estos IDs usan el vínculo activo del propietario y quedan identificados por su ID
+real en la auditoría. Las alertas y notificaciones automáticas continúan
+dirigiéndose al propietario configurado. Reinicia el bot para cargar el cambio.
 
 Para revocar solo este canal:
 
@@ -291,8 +306,8 @@ nunca sobre una cuenta necesaria del anfitrión.
 ## Controles operativos
 
 - El bot usa sondeo saliente; no necesita webhook, dominio ni puertos públicos.
-- Solo el ID del propietario configurado puede acceder a las operaciones y
-  recibir alertas o resultados de tareas por Telegram.
+- El propietario y los IDs adicionales configurados pueden acceder a operaciones;
+  las alertas y notificaciones automáticas se envían al propietario.
 - Las actualizaciones pendientes se descartan al iniciar para evitar acciones
   antiguas.
 - Las actualizaciones de Telegram se procesan secuencialmente para conservar el

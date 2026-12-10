@@ -127,9 +127,11 @@ contraseñas en el JSON ni las suministra al modelo. Los nombres del ejemplo cor
 Cada intento crea un contenedor Debian con nginx, Python, supervisor y SQLite, sin conexión
 de red externa (`--network none`). La raíz es de solo lectura; las rutas de trabajo son tmpfs acotados. Límites:
 1 CPU, 512 MiB RAM sin swap adicional, 128 PID, 16 MiB de almacén con 256 inodos. No se montan
-directorios del host ni el socket Docker, ni se publican puertos del VPS. El evaluador entra
-solo en el espacio de red del contenedor mediante `nsenter --net`; su Python y código siguen
-en el host. El modelo ejecuta bash dentro del contenedor; el SSH del host queda en el controlador.
+directorios del host ni el socket Docker, ni se publican puertos del host. Un contenedor
+evaluador desechable comparte solo el espacio de red del laboratorio mediante
+`--network container:...`; tiene filesystem de solo lectura, PID separado y capacidades
+retiradas. Así el controlador no requiere root ni `nsenter`. El modelo ejecuta bash dentro
+de su propio contenedor; el SSH del host queda en el controlador.
 El agotamiento de espacio/inodos se limita al volumen de laboratorio.
 
 Primero se exige un servicio basal sano; luego debe comprobarse que el fallo introducido
@@ -203,9 +205,9 @@ una acción estructurada y alguna métrica real antes de habilitar la campaña.
 Instalar el paquete editable para registrar `hermes-estudios`, copiar el ejemplo dentro de
 `.secretos/`, elegir IDs reales de modelos y establecer las API keys únicamente en el entorno.
 La configuración habitual `.env` proporciona el acceso al inventario y a las claves SSH.
-Los VPS deben tener Docker y Python 3 con soporte de `tarfile` `filter='data'`; Hermes no instala
-Docker en el host. Se requiere SSH como root, Docker, `nsenter` (util-linux) y escritura
-en `/run/lock` y `/opt/hermes-estudios` para el controlador.
+Cada host debe tener Docker y Python 3 con soporte de `tarfile` `filter='data'`; Hermes no instala
+Docker en el host. La cuenta SSH debe poder usar Docker y escribir en su caché de usuario.
+El bloqueo entre campañas y la receta instalada se guardan en `~/.cache/hermes-estudios/`.
 
 ```bash
 .venv/bin/python -m pip install -e '.[desarrollo]'

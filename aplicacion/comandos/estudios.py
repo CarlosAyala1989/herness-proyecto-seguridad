@@ -66,6 +66,15 @@ def crear_analizador() -> argparse.ArgumentParser:
             comando.add_argument(
                 "--caso", required=nombre != "estado", help="Número (1–32) o ID, como WEB-01."
             )
+        if nombre == "ejecutar-caso":
+            comando.add_argument(
+                "--permitir-diagnostico-parcial",
+                action="store_true",
+                help=(
+                    "Ejecutar perfiles aunque el diagnóstico vigente identifique fallos; "
+                    "cada fallo se conserva en sus resultados."
+                ),
+            )
         if nombre in {
             "construir",
             "preparar-casos",
@@ -225,7 +234,8 @@ async def bloquear_hosts(transportes: dict):
         for etiqueta, transporte in sorted(transportes.items()):
             codigo = (
                 "import os;from pathlib import Path;"
-                "p=Path('/run/lock/hermes-estudios.lock');p.mkdir(mode=0o700);"
+                "p=Path.home()/'.cache/hermes-estudios.lock';p.parent.mkdir(mode=0o700,exist_ok=True);"
+                "p.mkdir(mode=0o700);"
                 f"(p/'propietario').write_text({token!r})"
             )
             resultado = await transporte.ejecutar_comando_controlado(
@@ -238,7 +248,7 @@ async def bloquear_hosts(transportes: dict):
     finally:
         for transporte in reversed(adquiridos):
             codigo = (
-                "from pathlib import Path;p=Path('/run/lock/hermes-estudios.lock');"
+                "from pathlib import Path;p=Path.home()/'.cache/hermes-estudios.lock';"
                 f"assert (p/'propietario').read_text()=={token!r};"
                 "(p/'propietario').unlink();p.rmdir()"
             )
@@ -317,14 +327,26 @@ async def procesar(argumentos: argparse.Namespace) -> dict | list:
         if not ruta_diagnostico.exists():
             raise ValueError("Ejecuta diagnosticar-modelos antes de iniciar ensayos.")
         diagnostico = json.loads(ruta_diagnostico.read_text())
-        if (
+        diagnostico_vigente = (
+            diagnostico.get("huella_fuentes") == huella_fuentes()
+            and [f.get("seleccion") for f in diagnostico.get("modelos", [])]
+            == [m.model_dump(mode="json") for m in config.modelos]
+            and all(
+                f.get("estado") in {"correcto", "incompleto", "error"}
+                for f in diagnostico.get("modelos", [])
+            )
+        )
+        if not diagnostico_vigente or (
             not diagnostico.get("listo")
-            or diagnostico.get("huella_fuentes") != huella_fuentes()
-            or [f.get("seleccion") for f in diagnostico.get("modelos", [])]
-            != [m.model_dump(mode="json") for m in config.modelos]
+            and not getattr(argumentos, "permitir_diagnostico_parcial", False)
         ):
+            if not diagnostico_vigente:
+                raise ValueError(
+                    "Diagnóstico de modelos incompleto o desactualizado; repite diagnosticar-modelos."
+                )
             raise ValueError(
-                "Diagnóstico de modelos incompleto o desactualizado; repite diagnosticar-modelos."
+                "El diagnóstico detectó perfiles fallidos; usa --permitir-diagnostico-parcial "
+                "para conservarlos como resultados del ensayo."
             )
         pendientes_api = [
             m.alias

@@ -1,0 +1,1026 @@
+{
+  "schemaVersion": 3,
+  "stage": "components",
+  "id": "components",
+  "title": "Plan and asset review · index.html",
+  "comp": {
+    "path": ".impeccable/mocks/seleccion-usuario.png",
+    "width": 1586,
+    "height": 992
+  },
+  "specSha256": "81e748906e0d7134e1d5d01556c662d82a33867994ba2d9abb54a728cffdeb91",
+  "components": [
+    {
+      "id": "header",
+      "name": "Header",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.0847
+      },
+      "note": "White navigation band with fine pale-blue lower rule.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "brand-mark",
+      "name": "Brand mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.0277,
+        "y": 0.0171,
+        "w": 0.0315,
+        "h": 0.0423
+      },
+      "note": "Cobalt Hermes wing mark.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "install-cta",
+      "name": "Install cta",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.0221,
+        "y": 0.4577,
+        "w": 0.1816,
+        "h": 0.0645
+      },
+      "note": "Primary cobalt installation button with download icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "repository-cta",
+      "name": "Repository cta",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.215,
+        "y": 0.4577,
+        "w": 0.169,
+        "h": 0.0645
+      },
+      "note": "Secondary outlined repository button with GitHub icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "architecture-map",
+      "name": "Architecture map",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.43,
+        "y": 0.1986,
+        "w": 0.5542,
+        "h": 0.3236
+      },
+      "note": "Open horizontal flow from chat channels through the self-hosted backend to registered servers.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "channel-telegram",
+      "name": "Channel telegram",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.4332,
+        "y": 0.2591,
+        "w": 0.1236,
+        "h": 0.0897
+      },
+      "note": "Pale-blue outlined Telegram channel card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "telegram-mark",
+      "name": "Telegram mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.4451,
+        "y": 0.2732,
+        "w": 0.0315,
+        "h": 0.0514
+      },
+      "note": "Telegram circular mark with paper plane.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "channel-slack",
+      "name": "Channel slack",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.4332,
+        "y": 0.3921,
+        "w": 0.1236,
+        "h": 0.0897
+      },
+      "note": "Pale-blue outlined Slack channel card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "slack-mark",
+      "name": "Slack mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.4451,
+        "y": 0.4042,
+        "w": 0.0322,
+        "h": 0.0524
+      },
+      "note": "Four-color Slack mark.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "channels-connector",
+      "name": "Channels connector",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.5549,
+        "y": 0.3014,
+        "w": 0.0498,
+        "h": 0.1381
+      },
+      "note": "Cobalt connector joining Telegram and Slack and pointing to Hermes.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "backend-panel",
+      "name": "Backend panel",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.6034,
+        "y": 0.2067,
+        "w": 0.1665,
+        "h": 0.3135
+      },
+      "note": "Strong cobalt outlined Hermes backend card with pale-blue fill.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "backend-mark",
+      "name": "Backend mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.6267,
+        "y": 0.2248,
+        "w": 0.0347,
+        "h": 0.0393
+      },
+      "note": "Cobalt Hermes wing mark in the backend heading.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "identity-card",
+      "name": "Identity card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.6211,
+        "y": 0.3185,
+        "w": 0.1311,
+        "h": 0.0554
+      },
+      "note": "White identity control row.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "identity-icon",
+      "name": "Identity icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.6356,
+        "y": 0.3317,
+        "w": 0.0189,
+        "h": 0.0313
+      },
+      "note": "Outline person icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "permissions-card",
+      "name": "Permissions card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.6211,
+        "y": 0.3821,
+        "w": 0.1311,
+        "h": 0.0554
+      },
+      "note": "White permissions control row.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "permissions-icon",
+      "name": "Permissions icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.6356,
+        "y": 0.3931,
+        "w": 0.0195,
+        "h": 0.0333
+      },
+      "note": "Outline shield icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "audit-card",
+      "name": "Audit card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.6211,
+        "y": 0.4446,
+        "w": 0.1311,
+        "h": 0.0544
+      },
+      "note": "White audit control row.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "audit-icon",
+      "name": "Audit icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.6356,
+        "y": 0.4546,
+        "w": 0.0195,
+        "h": 0.0333
+      },
+      "note": "Outline audit document icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "servers-connector",
+      "name": "Servers connector",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.7686,
+        "y": 0.3024,
+        "w": 0.053,
+        "h": 0.1381
+      },
+      "note": "Cobalt branch from Hermes toward two server cards.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "linux-card",
+      "name": "Linux card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.8197,
+        "y": 0.2702,
+        "w": 0.1639,
+        "h": 0.0907
+      },
+      "note": "Outlined Linux destination card with platform and server marks.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "linux-mark",
+      "name": "Linux mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.8329,
+        "y": 0.2873,
+        "w": 0.0265,
+        "h": 0.0565
+      },
+      "note": "Tux/Linux mark.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "linux-server-mark",
+      "name": "Linux server mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.9332,
+        "y": 0.2883,
+        "w": 0.0397,
+        "h": 0.0514
+      },
+      "note": "Outline stacked server icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "windows-card",
+      "name": "Windows card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.8197,
+        "y": 0.3921,
+        "w": 0.1639,
+        "h": 0.0907
+      },
+      "note": "Outlined Windows destination card with platform and server marks.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "windows-mark",
+      "name": "Windows mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.8323,
+        "y": 0.4123,
+        "w": 0.0271,
+        "h": 0.0433
+      },
+      "note": "Cobalt Windows pane mark.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "windows-server-mark",
+      "name": "Windows server mark",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.9332,
+        "y": 0.4103,
+        "w": 0.0397,
+        "h": 0.0514
+      },
+      "note": "Outline stacked server icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "capabilities-divider",
+      "name": "Capabilities divider",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.0202,
+        "y": 0.6028,
+        "w": 0.9609,
+        "h": 0.003
+      },
+      "note": "Thin pale-blue horizontal rule separating the map from capabilities.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "inventory-card",
+      "name": "Inventory card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.017,
+        "y": 0.6825,
+        "w": 0.2339,
+        "h": 0.2813
+      },
+      "note": "Outlined white inventory capability card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "inventory-icon-tile",
+      "name": "Inventory icon tile",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.0359,
+        "y": 0.7036,
+        "w": 0.0467,
+        "h": 0.0675
+      },
+      "note": "Soft pale-blue square behind the inventory icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "inventory-icon",
+      "name": "Inventory icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.046,
+        "y": 0.7137,
+        "w": 0.029,
+        "h": 0.0494
+      },
+      "note": "Cobalt outline stacked server icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "actions-card",
+      "name": "Actions card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.2623,
+        "y": 0.6825,
+        "w": 0.232,
+        "h": 0.2813
+      },
+      "note": "Outlined white controlled actions capability card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "actions-icon-tile",
+      "name": "Actions icon tile",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.2799,
+        "y": 0.7036,
+        "w": 0.0467,
+        "h": 0.0675
+      },
+      "note": "Soft pale-blue square behind the actions icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "actions-icon",
+      "name": "Actions icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.2888,
+        "y": 0.7107,
+        "w": 0.0296,
+        "h": 0.0554
+      },
+      "note": "Cobalt outline lightning icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "monitoring-card",
+      "name": "Monitoring card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.5057,
+        "y": 0.6825,
+        "w": 0.2314,
+        "h": 0.2813
+      },
+      "note": "Outlined white monitoring capability card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "monitoring-icon-tile",
+      "name": "Monitoring icon tile",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.5233,
+        "y": 0.7036,
+        "w": 0.0467,
+        "h": 0.0675
+      },
+      "note": "Soft pale-blue square behind the monitoring icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "monitoring-icon",
+      "name": "Monitoring icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.5334,
+        "y": 0.7127,
+        "w": 0.0296,
+        "h": 0.0544
+      },
+      "note": "Cobalt outline monitoring bars icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "deployment-card",
+      "name": "Deployment card",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.7484,
+        "y": 0.6825,
+        "w": 0.2346,
+        "h": 0.2813
+      },
+      "note": "Outlined white verified deployment capability card.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "deployment-icon-tile",
+      "name": "Deployment icon tile",
+      "kind": "chrome",
+      "role": "plan",
+      "box": {
+        "x": 0.7648,
+        "y": 0.7036,
+        "w": 0.0467,
+        "h": 0.0675
+      },
+      "note": "Soft pale-blue square behind the deployment icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    },
+    {
+      "id": "deployment-icon",
+      "name": "Deployment icon",
+      "kind": "control",
+      "role": "plan",
+      "box": {
+        "x": 0.7743,
+        "y": 0.7127,
+        "w": 0.029,
+        "h": 0.0544
+      },
+      "note": "Cobalt outline package icon.",
+      "medium": "code",
+      "preview": {
+        "kind": "comp-crop"
+      },
+      "codeDrawn": true,
+      "dependencies": []
+    }
+  ],
+  "codeRegions": [
+    {
+      "id": "brand-name",
+      "name": "Brand name",
+      "kind": "text",
+      "box": {
+        "x": 0.0668,
+        "y": 0.0242,
+        "w": 0.0908,
+        "h": 0.0353
+      },
+      "note": "Bold black HERMES wordmark."
+    },
+    {
+      "id": "nav-product",
+      "name": "Nav product",
+      "kind": "text",
+      "box": {
+        "x": 0.2106,
+        "y": 0.0232,
+        "w": 0.0624,
+        "h": 0.0343
+      },
+      "note": "Product navigation link."
+    },
+    {
+      "id": "nav-security",
+      "name": "Nav security",
+      "kind": "text",
+      "box": {
+        "x": 0.3121,
+        "y": 0.0232,
+        "w": 0.0662,
+        "h": 0.0343
+      },
+      "note": "Security navigation link."
+    },
+    {
+      "id": "nav-install",
+      "name": "Nav install",
+      "kind": "text",
+      "box": {
+        "x": 0.4193,
+        "y": 0.0232,
+        "w": 0.0738,
+        "h": 0.0343
+      },
+      "note": "Installation navigation link."
+    },
+    {
+      "id": "hero-title",
+      "name": "Hero title",
+      "kind": "text",
+      "box": {
+        "x": 0.0221,
+        "y": 0.1986,
+        "w": 0.3909,
+        "h": 0.1169
+      },
+      "note": "Two-line bold headline: Administración remota, bajo tu control."
+    },
+    {
+      "id": "hero-copy",
+      "name": "Hero copy",
+      "kind": "text",
+      "box": {
+        "x": 0.0221,
+        "y": 0.3478,
+        "w": 0.3909,
+        "h": 0.0706
+      },
+      "note": "Two-line explanation of VPS installation, authorized operations and audit."
+    },
+    {
+      "id": "telegram-label",
+      "name": "Telegram label",
+      "kind": "text",
+      "box": {
+        "x": 0.4855,
+        "y": 0.2853,
+        "w": 0.0631,
+        "h": 0.0313
+      },
+      "note": "Bold Telegram label."
+    },
+    {
+      "id": "slack-label",
+      "name": "Slack label",
+      "kind": "text",
+      "box": {
+        "x": 0.4855,
+        "y": 0.4183,
+        "w": 0.0504,
+        "h": 0.0313
+      },
+      "note": "Bold Slack label."
+    },
+    {
+      "id": "backend-name",
+      "name": "Backend name",
+      "kind": "text",
+      "box": {
+        "x": 0.6696,
+        "y": 0.2288,
+        "w": 0.0681,
+        "h": 0.0393
+      },
+      "note": "Bold Hermes name in the backend heading."
+    },
+    {
+      "id": "backend-detail",
+      "name": "Backend detail",
+      "kind": "text",
+      "box": {
+        "x": 0.6305,
+        "y": 0.2772,
+        "w": 0.1375,
+        "h": 0.0292
+      },
+      "note": "Backend (en tu VPS)."
+    },
+    {
+      "id": "identity-label",
+      "name": "Identity label",
+      "kind": "text",
+      "box": {
+        "x": 0.6696,
+        "y": 0.3306,
+        "w": 0.0662,
+        "h": 0.0323
+      },
+      "note": "Identidad label."
+    },
+    {
+      "id": "permissions-label",
+      "name": "Permissions label",
+      "kind": "text",
+      "box": {
+        "x": 0.6696,
+        "y": 0.3942,
+        "w": 0.0731,
+        "h": 0.0313
+      },
+      "note": "Permisos label."
+    },
+    {
+      "id": "audit-label",
+      "name": "Audit label",
+      "kind": "text",
+      "box": {
+        "x": 0.6696,
+        "y": 0.4556,
+        "w": 0.0706,
+        "h": 0.0302
+      },
+      "note": "Auditoría label."
+    },
+    {
+      "id": "servers-title",
+      "name": "Servers title",
+      "kind": "text",
+      "box": {
+        "x": 0.8222,
+        "y": 0.2147,
+        "w": 0.1576,
+        "h": 0.0323
+      },
+      "note": "Registered servers heading above destination cards."
+    },
+    {
+      "id": "linux-label",
+      "name": "Linux label",
+      "kind": "text",
+      "box": {
+        "x": 0.8689,
+        "y": 0.2994,
+        "w": 0.0467,
+        "h": 0.0333
+      },
+      "note": "Linux label."
+    },
+    {
+      "id": "windows-label",
+      "name": "Windows label",
+      "kind": "text",
+      "box": {
+        "x": 0.8689,
+        "y": 0.4214,
+        "w": 0.0681,
+        "h": 0.0333
+      },
+      "note": "Windows label."
+    },
+    {
+      "id": "inventory-label",
+      "name": "Inventory label",
+      "kind": "text",
+      "box": {
+        "x": 0.0359,
+        "y": 0.7833,
+        "w": 0.1627,
+        "h": 0.0393
+      },
+      "note": "Inventory capability heading."
+    },
+    {
+      "id": "inventory-detail",
+      "name": "Inventory detail",
+      "kind": "text",
+      "box": {
+        "x": 0.0359,
+        "y": 0.8357,
+        "w": 0.2018,
+        "h": 0.1119
+      },
+      "note": "Description of a centralized Linux and Windows server register."
+    },
+    {
+      "id": "actions-label",
+      "name": "Actions label",
+      "kind": "text",
+      "box": {
+        "x": 0.2799,
+        "y": 0.7833,
+        "w": 0.1917,
+        "h": 0.0393
+      },
+      "note": "Controlled actions capability heading."
+    },
+    {
+      "id": "actions-detail",
+      "name": "Actions detail",
+      "kind": "text",
+      "box": {
+        "x": 0.2799,
+        "y": 0.8357,
+        "w": 0.2005,
+        "h": 0.1119
+      },
+      "note": "Description of authorized operations with user and action permissions."
+    },
+    {
+      "id": "monitoring-label",
+      "name": "Monitoring label",
+      "kind": "text",
+      "box": {
+        "x": 0.5233,
+        "y": 0.7833,
+        "w": 0.1538,
+        "h": 0.0393
+      },
+      "note": "Monitoring capability heading."
+    },
+    {
+      "id": "monitoring-detail",
+      "name": "Monitoring detail",
+      "kind": "text",
+      "box": {
+        "x": 0.5233,
+        "y": 0.8357,
+        "w": 0.2011,
+        "h": 0.1119
+      },
+      "note": "Description of checking server state and health."
+    },
+    {
+      "id": "deployment-label",
+      "name": "Deployment label",
+      "kind": "text",
+      "box": {
+        "x": 0.7648,
+        "y": 0.7833,
+        "w": 0.2037,
+        "h": 0.0393
+      },
+      "note": "Verified deployment capability heading."
+    },
+    {
+      "id": "deployment-detail",
+      "name": "Deployment detail",
+      "kind": "text",
+      "box": {
+        "x": 0.7648,
+        "y": 0.8357,
+        "w": 0.2018,
+        "h": 0.1119
+      },
+      "note": "Description of controlled, auditable application deployments."
+    }
+  ]
+}

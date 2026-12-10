@@ -1,0 +1,28 @@
+{
+  "title": "Elige la composición de Hermes",
+  "question": "¿Qué debería conservar la portada y qué se siente poco fiel al producto? Puedes aprobar una propuesta, combinar elementos o pedir un ajuste antes de implementarla.",
+  "steer": true,
+  "options": [
+    {
+      "id": "seleccionada",
+      "kind": "grounded",
+      "label": "Administración remota, bajo tu control",
+      "thesis": "El texto y las acciones comparten el primer plano con un esquema de Telegram y Slack hacia Hermes en tu VPS y de ahí a tus servidores.",
+      "comp": ".impeccable/mocks/decision/canon.png"
+    },
+    {
+      "id": "mapa-central",
+      "kind": "grounded",
+      "label": "El mapa de Hermes",
+      "thesis": "Una explicación de arquitectura a todo lo ancho muestra primero cómo se conectan los canales, la instancia propia y los servidores Linux y Windows.",
+      "comp": ".impeccable/mocks/mapa-central.png"
+    },
+    {
+      "id": "control-visible",
+      "kind": "grounded",
+      "label": "Control y auditoría visibles",
+      "thesis": "La portada hace visible una operación autorizada y su registro de auditoría, con el autohospedaje y la instalación siempre a la vista.",
+      "comp": ".impeccable/mocks/control-visible.png"
+    }
+  ]
+}

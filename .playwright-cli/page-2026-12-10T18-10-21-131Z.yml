@@ -1,0 +1,107 @@
+- generic [active] [ref=f3e1]:
+  - link "Ir al contenido" [ref=f3e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=f3e3]:
+    - generic [ref=f3e4]:
+      - link "Hermes, ir al inicio" [ref=f3e5] [cursor=pointer]:
+        - /url: "#inicio"
+        - generic [ref=f3e10]: HERMES
+      - navigation "Navegación principal" [ref=f3e11]:
+        - link "Producto" [ref=f3e12] [cursor=pointer]:
+          - /url: "#producto"
+        - link "Seguridad" [ref=f3e13] [cursor=pointer]:
+          - /url: "#seguridad"
+        - link "Instalación" [ref=f3e14] [cursor=pointer]:
+          - /url: "#instalacion"
+  - main [ref=f3e15]:
+    - region "Hermes, administración remota autohospedada" [ref=f3e16]:
+      - generic [ref=f3e17]:
+        - heading "Administración remota, bajo tu control." [level=1] [ref=f3e18]:
+          - generic [ref=f3e19]: Administración remota,
+          - generic [ref=f3e20]: bajo tu control.
+        - paragraph [ref=f3e21]: Instala Hermes en tu VPS y gestiona servidores Linux y Windows con operaciones autorizadas y auditadas.
+        - generic [ref=f3e22]:
+          - link "Instalar Hermes" [ref=f3e23] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/instalacion_automatica.md
+          - link "Ver repositorio" [ref=f3e27] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad
+      - region "Arquitectura de Hermes" [ref=f3e31]:
+        - heading "Arquitectura de Hermes" [level=2] [ref=f3e32]
+        - group "Telegram y Slack se conectan al backend de Hermes en tu VPS, que administra servidores Linux y Windows mediante SSH verificado" [ref=f3e33]:
+          - generic "Canales de operación" [ref=f3e34]:
+            - article [ref=f3e35]:
+              - strong [ref=f3e39]: Telegram
+            - article [ref=f3e40]:
+              - strong [ref=f3e46]: Slack
+          - region "Hermes" [ref=f3e49]:
+            - heading "Hermes" [level=3] [ref=f3e55]
+            - paragraph [ref=f3e56]: Backend (en tu VPS)
+            - generic "Controles del backend" [ref=f3e57]:
+              - strong [ref=f3e62]: Identidad
+              - strong [ref=f3e66]: Permisos
+              - strong [ref=f3e73]: Auditoría
+          - generic "Servidores registrados" [ref=f3e74]:
+            - heading "Servidores registrados" [level=3] [ref=f3e75]
+            - generic [ref=f3e76]:
+              - article [ref=f3e77]:
+                - strong [ref=f3e90]: Linux
+              - article [ref=f3e98]:
+                - strong [ref=f3e101]: Windows
+    - region "Capacidades principales de Hermes" [ref=f3e109]:
+      - heading "Capacidades principales de Hermes" [level=2] [ref=f3e110]
+      - generic [ref=f3e111]:
+        - article [ref=f3e112]:
+          - heading "Inventario" [level=3] [ref=f3e123]
+          - paragraph [ref=f3e124]: Mantén un registro centralizado de tus servidores Linux y Windows para administrarlos de forma simple y ordenada.
+        - article [ref=f3e125]:
+          - heading "Acciones controladas" [level=3] [ref=f3e129]
+          - paragraph [ref=f3e130]: Ejecuta operaciones administrativas autorizadas en tus servidores, con permisos por usuario y por acción.
+        - article [ref=f3e131]:
+          - heading "Monitoreo" [level=3] [ref=f3e135]
+          - paragraph [ref=f3e136]: Consulta el estado y la salud de tus servidores para detectar problemas y actuar a tiempo.
+        - article [ref=f3e137]:
+          - heading "Despliegue verificado" [level=3] [ref=f3e142]
+          - paragraph [ref=f3e143]: Despliega y gestiona aplicaciones o servicios de forma controlada, con registro de quién hizo qué y cuándo.
+    - region "Los controles se aplican en cada operación" [ref=f3e144]:
+      - generic [ref=f3e145]:
+        - heading "Los controles se aplican en cada operación" [level=2] [ref=f3e146]
+        - paragraph [ref=f3e147]: Telegram, Slack y la API local comparten el mismo backend de permisos, confirmaciones y auditoría. Revisa su implementación en el repositorio.
+      - generic [ref=f3e148]:
+        - article [ref=f3e149]:
+          - heading "Identidad del operador" [level=3] [ref=f3e150]
+          - paragraph [ref=f3e151]: Las acciones se asocian a usuarios vinculados y autorizados en cada canal.
+        - article [ref=f3e152]:
+          - heading "Permisos por acción" [level=3] [ref=f3e153]
+          - paragraph [ref=f3e154]: Hermes comprueba el permiso necesario y solicita confirmación para cambios sensibles.
+        - article [ref=f3e155]:
+          - heading "Auditoría persistente" [level=3] [ref=f3e156]
+          - paragraph [ref=f3e157]: El registro conserva quién actuó, qué acción ejecutó, sobre qué servidor y su resultado.
+        - article [ref=f3e158]:
+          - heading "SSH con host verificado" [level=3] [ref=f3e159]
+          - paragraph [ref=f3e160]: Antes de conectar, Hermes compara la huella del servidor con la que registraste.
+      - generic [ref=f3e161]:
+        - link "Revisar arquitectura y controles" [ref=f3e162] [cursor=pointer]:
+          - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/arquitectura.md
+        - link "Verificación de SSH" [ref=f3e163] [cursor=pointer]:
+          - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/conexiones_ssh.md
+    - region "Tu instancia, en tu infraestructura" [ref=f3e164]:
+      - generic [ref=f3e165]:
+        - generic [ref=f3e166]:
+          - heading "Tu instancia, en tu infraestructura" [level=2] [ref=f3e167]
+          - paragraph [ref=f3e168]: Instala Hermes en Ubuntu o Debian con systemd. El instalador prepara Python 3.12, MariaDB y los servicios; tú aportas las credenciales de tus canales y registras los servidores.
+        - list "Requisitos documentados" [ref=f3e169]:
+          - listitem [ref=f3e170]: Ubuntu 24.04
+          - listitem [ref=f3e171]: Debian 12 o 13
+          - listitem [ref=f3e172]: Python 3.12
+          - listitem [ref=f3e173]: MariaDB
+        - generic [ref=f3e174]:
+          - link "Abrir guía de instalación" [ref=f3e175] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/instalacion_automatica.md
+          - link "Revisar instalador" [ref=f3e177] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/instalar.sh
+  - contentinfo [ref=f3e179]:
+    - link "Hermes, volver al inicio" [ref=f3e180] [cursor=pointer]:
+      - /url: "#inicio"
+      - generic [ref=f3e185]: HERMES
+    - link "Código fuente en GitHub" [ref=f3e186] [cursor=pointer]:
+      - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad

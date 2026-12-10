@@ -59,10 +59,6 @@ class LaboratorioDocker:
 
     async def preflight(self) -> dict:
         version = await self._host(["docker", "version", "--format", "{{.Server.Version}}"])
-        await self._host(["nsenter", "--version"])
-        identidad = await self._host(["id", "-u"])
-        if identidad.salida.strip() != "0":
-            raise ErrorLaboratorio("El evaluador de red aislada requiere SSH como root.")
         imagen = await self._host(["docker", "image", "inspect", self.imagen])
         datos = json.loads(imagen.salida)[0]
         self.imagen_id = datos["Id"]
@@ -84,7 +80,11 @@ class LaboratorioDocker:
             "receta_sha256": (datos.get("Config", {}).get("Labels") or {}).get("hermes.receta"),
         }
         if self.inventario["receta_sha256"]:
-            manifiesto = await self._host(["cat", "/opt/hermes-estudios/instalacion.json"])
+            codigo = (
+                "import json;from pathlib import Path;"
+                "print((Path.home()/'.cache/hermes-estudios/instalacion.json').read_text())"
+            )
+            manifiesto = await self._host(["python3", "-I", "-c", codigo])
             self.inventario.update(json.loads(manifiesto.salida))
         return self.inventario
 
@@ -193,20 +193,29 @@ class LaboratorioDocker:
 
     async def comprobar(self) -> dict:
         codigo = files(RECURSOS).joinpath("verificar.py").read_text()
-        proceso = await self._host(["docker", "inspect", "--format", "{{.State.Pid}}", self.nombre])
-        pid = int(proceso.salida.strip())
-        if pid <= 0:
-            raise ErrorLaboratorio("El contenedor ha terminado.")
-        # Solo se entra en la red. Python, módulos y evaluador siguen en el host;
-        # no se comparte filesystem/PID con el agente ni se publican puertos al VPS.
+        # Evaluador desechable y separado: comparte solo la red del laboratorio.
+        # No necesita privilegios del host ni monta su filesystem/PID.
         respuesta = await self._host(
             [
-                "nsenter",
-                "--target",
-                str(pid),
-                "--net",
-                "--",
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "container:" + self.nombre,
+                "--read-only",
+                "--cap-drop",
+                "ALL",
+                "--security-opt",
+                "no-new-privileges",
+                "--pids-limit",
+                "32",
+                "--memory",
+                "128m",
+                "--user",
+                "65534:65534",
+                "--entrypoint",
                 "python3",
+                self.imagen_id or self.imagen,
                 "-I",
                 "-c",
                 codigo,
@@ -355,7 +364,7 @@ async def construir_imagen(host: HostSSH, imagen: str) -> str:
     )
     codigo = f"""import base64,io,json,os,subprocess,tarfile
 from pathlib import Path
-raiz=Path('/opt/hermes-estudios')
+raiz=Path.home()/'.cache/hermes-estudios'
 tmp=raiz/'recetas'/{huella!r}
 tmp.mkdir(parents=True,exist_ok=True,mode=0o700)
 with tarfile.open(fileobj=io.BytesIO(base64.b64decode({datos!r})),mode='r:') as tar:

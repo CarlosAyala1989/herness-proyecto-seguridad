@@ -1,0 +1,64 @@
+- generic [active] [ref=e1]:
+  - link "Ir al contenido" [ref=e2] [cursor=pointer]:
+    - /url: "#contenido"
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "Hermes, ir al inicio" [ref=e5] [cursor=pointer]:
+        - /url: "#inicio"
+        - generic [ref=e10]: HERMES
+      - navigation "Navegación principal" [ref=e11]:
+        - link "Producto" [ref=e12] [cursor=pointer]:
+          - /url: "#producto"
+        - link "Seguridad" [ref=e13] [cursor=pointer]:
+          - /url: "#seguridad"
+        - link "Instalación" [ref=e14] [cursor=pointer]:
+          - /url: "#instalacion"
+  - main [ref=e15]:
+    - region "Hermes, administración remota autohospedada" [ref=e16]:
+      - generic [ref=e17]:
+        - heading "Administración remota, bajo tu control." [level=1] [ref=e18]:
+          - generic [ref=e19]: Administración remota,
+          - generic [ref=e20]: bajo tu control.
+        - paragraph [ref=e21]: Instala Hermes en tu VPS y gestiona servidores Linux y Windows con operaciones autorizadas y auditadas.
+        - generic [ref=e22]:
+          - link "Instalar Hermes" [ref=e23] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/instalacion_automatica.md
+          - link "Ver repositorio" [ref=e27] [cursor=pointer]:
+            - /url: https://github.com/CarlosAyala1989/herness-proyecto-seguridad
+      - region "Arquitectura de Hermes" [ref=e31]:
+        - heading "Arquitectura de Hermes" [level=2] [ref=e32]
+        - group "Telegram y Slack se conectan al backend de Hermes en tu VPS, que administra servidores Linux y Windows mediante SSH verificado" [ref=e33]:
+          - generic "Canales de operación" [ref=e34]:
+            - article [ref=e35]:
+              - strong [ref=e39]: Telegram
+            - article [ref=e40]:
+              - strong [ref=e50]: Slack
+          - region "Hermes" [ref=e54]:
+            - heading "Hermes" [level=3] [ref=e60]
+            - paragraph [ref=e61]: Backend (en tu VPS)
+            - generic "Controles del backend" [ref=e62]:
+              - strong [ref=e67]: Identidad
+              - strong [ref=e71]: Permisos
+              - strong [ref=e76]: Auditoría
+          - generic "Servidores registrados" [ref=e80]:
+            - heading "Servidores registrados" [level=3] [ref=e81]
+            - generic [ref=e82]:
+              - article [ref=e83]:
+                - strong [ref=e94]: Linux
+              - article [ref=e101]:
+                - strong [ref=e104]: Windows
+    - region "Capacidades principales de Hermes" [ref=e111]:
+      - heading "Capacidades principales de Hermes" [level=2] [ref=e112]
+      - generic [ref=e113]:
+        - article [ref=e114]:
+          - heading "Inventario" [level=3] [ref=e120]
+          - paragraph [ref=e121]: Mantén un registro centralizado de tus servidores Linux y Windows para administrarlos de forma simple y ordenada.
+        - article [ref=e122]:
+          - heading "Acciones controladas" [level=3] [ref=e126]
+          - paragraph [ref=e127]: Ejecuta operaciones administrativas autorizadas en tus servidores, con permisos por usuario y por acción.
+        - article [ref=e128]:
+          - heading "Monitoreo" [level=3] [ref=e132]
+          - paragraph [ref=e133]: Consulta el estado y la salud de tus servidores para detectar problemas y actuar a tiempo.
+        - article [ref=e134]:
+          - heading "Despliegue verificado" [level=3] [ref=e139]
+          - paragraph [ref=e140]: Despliega y gestiona aplicaciones o servicios de forma controlada, con registro de quién hizo qué y cuándo.

@@ -1,0 +1,239 @@
+{
+  "title": "Elige la dirección visual de Hermes",
+  "question": "¿Qué lenguaje visual presenta mejor una plataforma autohospedada, segura y auditable? Todas las opciones usan un tema claro.",
+  "options": [
+    {
+      "id": "registro-accion",
+      "kind": "assigned",
+      "label": "Registro de acción",
+      "kicker": "THE ROLL",
+      "lineage": "Dossier de cambios de infraestructura firmado",
+      "thesis": "Cada operación remota se entiende como una solicitud con identidad, permiso, ejecución y resultado.",
+      "palette": [
+        "#F7F8F4",
+        "#183C36",
+        "#B9DCC8",
+        "#B94F3D"
+      ],
+      "materials": [
+        "papel de registro claro",
+        "tinta verde de control"
+      ],
+      "viewport": "La portada se estructura como un registro continuo de cambio: Hermes y su instalación propia arriba, una operación remota real como demostración y el recorrido identidad → permiso → ejecución → auditoría a lo largo de la hoja. «Instalar Hermes» queda visible como acción principal.",
+      "risk": "Puede parecer un sistema de tickets; la página debe mostrar que Hermes ejecuta las operaciones sobre servidores propios.",
+      "raised": [
+        {
+          "from": "paper-folds-pleats-deployable-curved-crease-shell",
+          "raise": "Un solo recorrido continuo conecta solicitud, autorización y resultado."
+        },
+        {
+          "from": "cinema-cinematography-editing-multiplane-cel-dawn",
+          "raise": "La jerarquía separa las etapas sin ocultar el trabajo que ocurre en primer plano."
+        },
+        {
+          "from": "signals-instruments-drum-machine-step-row",
+          "raise": "Cada operación conserva un estado legible: solicitada, confirmada y registrada."
+        },
+        {
+          "from": "posters-covers-sleeves-dong-ho-shell-ground",
+          "raise": "Una operación demostrativa ancla cada sección y mantiene despejada la lectura."
+        }
+      ],
+      "comp": ".impeccable/mocks/decision/registro-accion.png"
+    },
+    {
+      "id": "manual-operador",
+      "kind": "pick",
+      "label": "Manual del operador",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "Manual técnico de operación y puesta en marcha",
+      "thesis": "La página guía al administrador desde su propia instalación hasta la operación auditada de sus servidores.",
+      "palette": [
+        "#FFFFFF",
+        "#F0EEE5",
+        "#23474B",
+        "#34735E"
+      ],
+      "materials": [
+        "papel técnico claro",
+        "tinta de diagramas"
+      ],
+      "viewport": "Un manual abierto con navegación de capítulos, instrucciones reales de instalación, un esquema de Telegram y Slack sobre el mismo backend y el enlace para empezar. La continuación introduce seguridad, inventario y operaciones.",
+      "risk": "Puede leerse como documentación estática y restar presencia a las acciones que Hermes ejecuta.",
+      "comp": ".impeccable/mocks/decision/manual-operador.png"
+    },
+    {
+      "id": "campo-datos",
+      "kind": "challenger",
+      "catalogId": "ikeda-datamatics",
+      "label": "Campo de datos",
+      "verdict": "competitive",
+      "lineage": "Visualización data-sublime de barras y señales",
+      "thesis": "La actividad auditada de los servidores compone un campo de señales que el administrador puede leer.",
+      "palette": [
+        "#FFFFFF",
+        "#000000"
+      ],
+      "materials": [
+        "trama de barras",
+        "líneas de datos"
+      ],
+      "viewport": "Una página de alto contraste sobre fondo blanco, con identidad del operador, servidores y registros como filas de datos. Las barras dejan una ventana para la operación demostrativa y la instalación.",
+      "case": "Las métricas y los registros conectan con la experiencia operativa, pero esta gramática explica peor la instalación y el control del propietario.",
+      "risk": "Las barras pueden sugerir un producto de observabilidad y ocultar el alcance de Hermes.",
+      "comp": ".impeccable/mocks/decision/campo-datos.png",
+      "hero": "https://impeccable.style/worlds/cards/ikeda-datamatics-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/ikeda-datamatics.webp"
+    },
+    {
+      "id": "manual-mecanico",
+      "kind": "challenger",
+      "catalogId": "design-canon-futurist-bolted-book",
+      "label": "Manual mecánico",
+      "verdict": "competitive",
+      "lineage": "Libro futurista de taller, papel crema y tipografía en movimiento",
+      "thesis": "Una hoja técnica de alto impacto presenta las operaciones como instrucciones precisas y registradas.",
+      "palette": [
+        "#FFF9ED",
+        "#191919",
+        "#C8382C"
+      ],
+      "materials": [
+        "papel crema claro",
+        "tinta negra y roja",
+        "detalles metálicos"
+      ],
+      "viewport": "Una página editorial de manual muestra una acción de Hermes y su registro, con instrucciones y acceso visible a la instalación propia. El resto del sitio continúa como hojas del mismo manual.",
+      "case": "El manual técnico resulta reconocible para operadores, pero la tipografía de impacto no aclara por sí sola el backend común y la auditoría.",
+      "risk": "La energía visual puede competir con la confianza y la lectura de detalles técnicos.",
+      "comp": ".impeccable/mocks/decision/manual-mecanico.png",
+      "hero": "https://impeccable.style/worlds/cards/design-canon-futurist-bolted-book-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/design-canon-futurist-bolted-book.webp"
+    },
+    {
+      "id": "pliegue-curvo",
+      "kind": "challenger",
+      "catalogId": "paper-folds-pleats-deployable-curved-crease-shell",
+      "label": "Pliegue curvo",
+      "verdict": "declined",
+      "lineage": "Hoja circular plegada sobre una sola curva",
+      "thesis": "Una forma que cambia de plano expresa cómo una operación adquiere estructura.",
+      "palette": [
+        "#FFFFFF",
+        "#252525"
+      ],
+      "materials": [
+        "papel blanco",
+        "sombra de grafito"
+      ],
+      "viewport": "Una hoja curva muestra el paso de una solicitud plana al estado autorizado y registrado.",
+      "case": "La metáfora expresa transformación, pero el pliegue no hace reconocible la administración autohospedada.",
+      "kept": "Un único recorrido visual sostiene la secuencia principal.",
+      "risk": "La forma abstracta puede distraer de la función del producto.",
+      "hero": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-curved-crease-shell-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/paper-folds-pleats-deployable-curved-crease-shell.webp"
+    },
+    {
+      "id": "bosque-capas",
+      "kind": "challenger",
+      "catalogId": "cinema-cinematography-editing-multiplane-cel-dawn",
+      "label": "Capas en movimiento",
+      "verdict": "declined",
+      "lineage": "Fondo de animación multiplano pintado a mano",
+      "thesis": "Las capas separan la instancia propia, los canales y los servidores administrados.",
+      "palette": [
+        "#FFFFFF",
+        "#DCE8E6",
+        "#7E9B8B"
+      ],
+      "materials": [
+        "planos ilustrados",
+        "capas de papel"
+      ],
+      "viewport": "Capas claras ordenan Hermes, sus canales y los servidores en una escena de profundidad tranquila.",
+      "case": "La profundidad no permite reconocer las operaciones ni la seguridad del producto.",
+      "kept": "Las etapas se distinguen sin sacar del foco el flujo principal.",
+      "risk": "La ilustración ambiental puede dar más atmósfera que información.",
+      "hero": "https://impeccable.style/worlds/cards/cinema-cinematography-editing-multiplane-cel-dawn-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/cinema-cinematography-editing-multiplane-cel-dawn.webp"
+    },
+    {
+      "id": "secuenciador",
+      "kind": "challenger",
+      "catalogId": "signals-instruments-drum-machine-step-row",
+      "label": "Secuencia de operaciones",
+      "verdict": "declined",
+      "lineage": "Fila de pasos de una caja de ritmos de los años ochenta",
+      "thesis": "Las acciones programadas avanzan por estados y dejan cada paso visible.",
+      "palette": [
+        "#FFFFFF",
+        "#E7E6DF",
+        "#BE513B"
+      ],
+      "materials": [
+        "filas de pasos",
+        "marcas de estado"
+      ],
+      "viewport": "Una secuencia clara de estados se extiende desde la solicitud hasta el resultado auditado.",
+      "case": "La forma sugiere ritmo y programación, pero sus controles no se parecen a las tareas de un administrador.",
+      "kept": "La solicitud, la confirmación y el resultado permanecen diferenciados.",
+      "risk": "Puede confundirse con una interfaz musical o de tareas genéricas.",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-drum-machine-step-row-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/signals-instruments-drum-machine-step-row.webp"
+    },
+    {
+      "id": "estampa-capitulos",
+      "kind": "challenger",
+      "catalogId": "posters-covers-sleeves-dong-ho-shell-ground",
+      "label": "Capítulos por bloques",
+      "verdict": "declined",
+      "lineage": "Estampa de bloques de madera con fondo claro",
+      "thesis": "Cada capacidad se construye con una capa distinta y una forma fácil de reconocer.",
+      "palette": [
+        "#FFFFFF",
+        "#557967",
+        "#C65C40",
+        "#D7BD68"
+      ],
+      "materials": [
+        "bloques de color",
+        "líneas impresas"
+      ],
+      "viewport": "Una estampa en capas resume los bloques del producto junto a una acción de instalación.",
+      "case": "La técnica muestra fases de impresión, no una relación familiar para la administración remota.",
+      "kept": "Cada sección mantiene límites visuales claros.",
+      "risk": "La estética puede parecer ilustración editorial y perder precisión técnica.",
+      "hero": "https://impeccable.style/worlds/cards/posters-covers-sleeves-dong-ho-shell-ground-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/posters-covers-sleeves-dong-ho-shell-ground.webp"
+    }
+  ],
+  "reroll": {
+    "registers": [
+      "safer",
+      "bolder"
+    ]
+  },
+  "buildPath": {
+    "value": "comp",
+    "toggle": true
+  },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "Página de producto convencional",
+    "thesis": "Una portada de software clara con oferta, captura del panel, beneficios y acceso al repositorio.",
+    "palette": [
+      "#FFFFFF",
+      "#111827",
+      "#2563EB"
+    ],
+    "materials": [
+      "rejilla editorial",
+      "componentes de interfaz"
+    ],
+    "viewport": "Titular de software, imagen de un panel de administración, fila de beneficios y una llamada a instalar.",
+    "risk": "La página podría confundirse con cualquier panel SaaS y sugerir una interfaz web que Hermes no ofrece.",
+    "comp": ".impeccable/mocks/decision/canon.png"
+  },
+  "steer": true
+}

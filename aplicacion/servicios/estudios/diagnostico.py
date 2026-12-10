@@ -54,9 +54,12 @@ async def diagnosticar_modelos(config: ConfiguracionEstudio, directorio: Path) -
             except (ErrorProveedor, TimeoutError, OSError) as error:
                 fila.update(
                     estado="error",
-                    categoria=_motivo_cli(str(error).encode(), b""),
+                    categoria=getattr(error, "categoria", _motivo_cli(str(error).encode(), b"")),
                     tipo_error=type(error).__name__,
                 )
+                if isinstance(error, ErrorProveedor) and hasattr(error, "codigo"):
+                    fila["codigo_acp"] = error.codigo
+                    fila["metodo_acp"] = error.metodo
             filas.append(fila)
             guardar_json(directorio / "diagnostico_modelos.json", {"modelos": filas})
             print({"diagnostico": modelo.alias, "estado": fila["estado"]}, flush=True)

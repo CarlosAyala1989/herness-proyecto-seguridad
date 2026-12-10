@@ -25,11 +25,50 @@ class ErrorProveedor(RuntimeError):
 class ErrorACP(ErrorProveedor):
     """Error estructurado de ACP conservado solo para compatibilidad de protocolo."""
 
-    def __init__(self, codigo: int | None, datos: Any, mensaje: str) -> None:
+    def __init__(
+        self, codigo: int | None, datos: Any, mensaje: str, metodo: str | None = None
+    ) -> None:
         self.codigo = codigo
         self.datos = datos if isinstance(datos, dict) else {}
-        categoria = _motivo_cli(mensaje.encode(), b"")
-        super().__init__(f"Kiro ACP rechazó la solicitud: {categoria}.")
+        self.metodo = metodo
+        self.categoria = _motivo_cli(mensaje.encode(), b"")
+        super().__init__(f"Kiro ACP rechazó {metodo or 'la solicitud'}: {self.categoria}.")
+
+
+def validar_opcion_acp(
+    id_opcion: str,
+    valor: str,
+    opciones: list[dict[str, Any]],
+    *,
+    permitir_catalogo_incompleto: bool = False,
+) -> dict[str, Any] | None:
+    """Distingue un catálogo incompleto de una selección realmente no anunciada."""
+    opcion = next((o for o in opciones if isinstance(o, dict) and o.get("id") == id_opcion), None)
+    permitidos = {
+        o.get("value")
+        for o in (opcion or {}).get("options", [])
+        if isinstance(o, dict) and isinstance(o.get("value"), str)
+    }
+    if opcion is None or not permitidos:
+        if permitir_catalogo_incompleto:
+            return None
+        raise ErrorProveedor("Kiro devolvió un catálogo de configuración incompleto.")
+    if valor not in permitidos:
+        if id_opcion == "model":
+            raise ErrorProveedor("Kiro no anuncia el modelo seleccionado.")
+        raise ErrorProveedor("Kiro no anuncia el esfuerzo seleccionado.")
+    return opcion
+
+
+def herramienta_mcp_hermes_verificada(llamada: dict[str, Any]) -> bool:
+    """Reconoce solo identidad MCP resuelta por Kiro, nunca títulos visibles o texto del LLM."""
+    metadatos_kiro = (llamada.get("_meta") or {}).get("kiro") or {}
+    identidad = (metadatos_kiro.get("mcpTool") or {}).get("identity") or {}
+    return identidad.get("serverName") == "hermes" and identidad.get("toolName") in {
+        "ejecutar",
+        "finalizar",
+        "pedir_ayuda",
+    }
 
 
 def extraer_uso(respuesta: dict) -> UsoTokens:
@@ -404,13 +443,44 @@ def _cargar_eventos(stdout: bytes) -> list[dict[str, Any]]:
 
 def _motivo_cli(stderr: bytes, stdout: bytes) -> str:
     texto = (stderr + b"\n" + stdout).decode(errors="replace").lower()
+    for categoria in (
+        "catalogo_configuracion_incompleto",
+        "modelo_no_disponible",
+        "esfuerzo_no_disponible",
+        "cuota_o_limite_del_proveedor",
+    ):
+        if categoria in texto:
+            return categoria
+    if "catálogo de configuración incompleto" in texto:
+        return "catalogo_configuracion_incompleto"
+    if "no anuncia el esfuerzo" in texto:
+        return "esfuerzo_no_disponible"
     if any(
         p in texto for p in ("unauthorized", "authentication", "not logged in", "login required")
     ):
         return "sesion_no_autorizada"
-    if any(p in texto for p in ("model not found", "unknown model", "unsupported model")):
+    if any(
+        p in texto
+        for p in (
+            "model not found",
+            "unknown model",
+            "unsupported model",
+            "no anuncia el modelo",
+            "model is not available",
+        )
+    ):
         return "modelo_no_disponible"
-    if any(p in texto for p in ("quota", "rate limit", "too many requests")):
+    if any(
+        p in texto
+        for p in (
+            "quota",
+            "rate limit",
+            "too many requests",
+            "monthly usage limit",
+            "usage limit",
+            "monthly limit",
+        )
+    ):
         return "cuota_o_limite_del_proveedor"
     if "schema" in texto and any(p in texto for p in ("invalid", "unsupported", "parse", "error")):
         return "esquema_estructurado_rechazado"
@@ -781,7 +851,7 @@ class ClienteModelo:
             except (BrokenPipeError, ConnectionError):
                 raise ErrorProveedor("Kiro cerró el canal ACP durante la solicitud.") from None
 
-        async def esperar_respuesta(id_esperado: int) -> dict[str, Any]:
+        async def esperar_respuesta(id_esperado: int, metodo_esperado: str) -> dict[str, Any]:
             while True:
                 if proceso.stdout is None:
                     raise ErrorProveedor("El canal ACP de Kiro no está disponible.")
@@ -803,12 +873,7 @@ class ClienteModelo:
                         parametros = documento.get("params") or {}
                         opciones = parametros.get("options") or []
                         llamada = parametros.get("toolCall") or {}
-                        titulo = llamada.get("title", "")
-                        es_hermes = titulo in {
-                            "@hermes/ejecutar",
-                            "@hermes/finalizar",
-                            "@hermes/pedir_ayuda",
-                        }
+                        es_hermes = herramienta_mcp_hermes_verificada(llamada)
                         rechazo = next(
                             (
                                 opcion
@@ -867,6 +932,7 @@ class ClienteModelo:
                             detalle.get("code"),
                             detalle.get("data"),
                             str(detalle.get("message", "")),
+                            metodo_esperado,
                         )
                     raise ErrorACP(None, None, "")
                 resultado = documento.get("result")
@@ -878,25 +944,14 @@ class ClienteModelo:
             id_opcion: str, valor: str, opciones_actuales: list[dict[str, Any]]
         ) -> list[dict[str, Any]]:
             nonlocal identificador
-            opcion = next(
-                (
-                    elemento
-                    for elemento in opciones_actuales
-                    if isinstance(elemento, dict) and elemento.get("id") == id_opcion
-                ),
-                None,
+            opcion = validar_opcion_acp(
+                id_opcion,
+                valor,
+                opciones_actuales,
+                permitir_catalogo_incompleto=True,
             )
-            permitidos = [
-                elemento.get("value")
-                for elemento in (opcion or {}).get("options", [])
-                if isinstance(elemento, dict)
-            ]
-            actual = (opcion or {}).get("currentValue")
-            if id_opcion != "model" and opcion is not None and valor not in permitidos:
-                raise ErrorProveedor(
-                    f"Kiro no anuncia {id_opcion}={valor} como una opción disponible."
-                )
-            if actual == valor and id_opcion != "model":
+            actual = opcion.get("currentValue") if opcion else None
+            if actual == valor:
                 return opciones_actuales
             identificador += 1
             await enviar(
@@ -911,7 +966,7 @@ class ClienteModelo:
                     },
                 }
             )
-            actualizacion = await esperar_respuesta(identificador)
+            actualizacion = await esperar_respuesta(identificador, "session/set_config_option")
             nuevas_opciones = actualizacion.get("configOptions")
             if not isinstance(nuevas_opciones, list):
                 raise ErrorProveedor("Kiro no confirmó el cambio de configuración solicitado.")
@@ -940,11 +995,14 @@ class ClienteModelo:
                     },
                 }
             )
-            await esperar_respuesta(identificador)
+            await esperar_respuesta(identificador, "initialize")
             identificador += 1
             ajustes_kiro: dict[str, str] = {
                 "modeId": "vibe",
+                "modelId": seleccion.modelo,
             }
+            if seleccion.esfuerzo:
+                ajustes_kiro["effortLevel"] = seleccion.esfuerzo
             await enviar(
                 {
                     "jsonrpc": "2.0",
@@ -957,7 +1015,7 @@ class ClienteModelo:
                     },
                 }
             )
-            sesion = await esperar_respuesta(identificador)
+            sesion = await esperar_respuesta(identificador, "session/new")
             id_sesion = sesion.get("sessionId")
             if not isinstance(id_sesion, str) or not id_sesion:
                 raise ErrorProveedor("Kiro ACP no creó una sesión válida.")
@@ -983,7 +1041,7 @@ class ClienteModelo:
                         "params": {"sessionId": id_sesion, "modelId": modelo_acp},
                     }
                 )
-                await esperar_respuesta(identificador)
+                await esperar_respuesta(identificador, "session/set_config_option")
             identificador += 1
             await enviar(
                 {
@@ -996,7 +1054,7 @@ class ClienteModelo:
                     },
                 }
             )
-            cierre = await esperar_respuesta(identificador)
+            cierre = await esperar_respuesta(identificador, "session/prompt")
             eventos.append(cierre)
             stdout = b"\n".join(
                 json.dumps(evento, ensure_ascii=False).encode() for evento in eventos

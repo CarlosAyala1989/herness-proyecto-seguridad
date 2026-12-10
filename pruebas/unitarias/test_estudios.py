@@ -49,11 +49,15 @@ from aplicacion.servicios.estudios.laboratorio import (
 )
 from aplicacion.servicios.estudios.modelos import (
     ClienteModelo,
+    ErrorACP,
     ErrorProveedor,
     RespuestaModelo,
+    _motivo_cli,
     calcular_coste,
     extraer_uso,
+    herramienta_mcp_hermes_verificada,
     sumar_uso,
+    validar_opcion_acp,
 )
 from aplicacion.servicios.estudios.planificacion import (
     planificar,
@@ -61,6 +65,53 @@ from aplicacion.servicios.estudios.planificacion import (
     seleccionar_pendientes,
 )
 from aplicacion.servicios.estudios.preparacion import reparacion_referencia
+
+
+def test_kiro_catalogo_incompleto_no_implica_modelo_inexistente():
+    for opciones in ([], [{"id": "model", "options": []}]):
+        with pytest.raises(ErrorProveedor) as captura:
+            validar_opcion_acp("model", "deepseek-3.2", opciones)
+        assert _motivo_cli(str(captura.value).encode(), b"") == "catalogo_configuracion_incompleto"
+    opciones = [{"id": "model", "options": [{"value": "deepseek-3.2"}]}]
+    assert validar_opcion_acp("model", "deepseek-3.2", opciones) == opciones[0]
+    assert (
+        validar_opcion_acp("model", "deepseek-3.2", [], permitir_catalogo_incompleto=True) is None
+    )
+    with pytest.raises(ErrorProveedor) as captura:
+        validar_opcion_acp("model", "amazon-ergo", opciones)
+    assert _motivo_cli(str(captura.value).encode(), b"") == "modelo_no_disponible"
+
+
+def test_kiro_cuota_mensual_conserva_categoria_sin_exponer_respuesta():
+    error = ErrorACP(
+        -32000, {}, "You've reached your monthly usage limit. detalle privado", "session/prompt"
+    )
+    assert error.categoria == "cuota_o_limite_del_proveedor"
+    assert _motivo_cli(str(error).encode(), b"") == error.categoria
+    assert "detalle privado" not in str(error)
+
+
+def test_autorizacion_kiro_usa_identidad_mcp_y_no_titulo_visible():
+    identidad = {
+        "_meta": {
+            "kiro": {"mcpTool": {"identity": {"serverName": "hermes", "toolName": "finalizar"}}}
+        },
+        "title": "cualquier título visible",
+    }
+    assert herramienta_mcp_hermes_verificada(identidad)
+    assert not herramienta_mcp_hermes_verificada(
+        {"title": "@hermes/finalizar", "name": "finalizar"}
+    )
+    assert not herramienta_mcp_hermes_verificada(
+        {
+            "_meta": {
+                "kiro": {"mcpTool": {"identity": {"serverName": "otro", "toolName": "finalizar"}}}
+            }
+        }
+    )
+    assert not herramienta_mcp_hermes_verificada(
+        {"_meta": {"kiro": {"mcpTool": {"identity": {"serverName": "hermes", "toolName": "rm"}}}}}
+    )
 
 
 @pytest.fixture
@@ -823,7 +874,10 @@ async def test_cli_supervisor_ejecuta_solo_perfiles_asignados_y_no_repite_fallos
         {
             "listo": True,
             "huella_fuentes": huella_fuentes(),
-            "modelos": [{"seleccion": m.model_dump(mode="json")} for m in configuracion.modelos],
+            "modelos": [
+                {"seleccion": m.model_dump(mode="json"), "estado": "correcto"}
+                for m in configuracion.modelos
+            ],
         },
     )
     guardar_json(directorio / "validacion_laboratorio.json", {})
@@ -1202,16 +1256,19 @@ def test_verificador_http_real_detecta_gzip_corrupto_y_tls_otro_dominio(base_ima
 async def test_verificador_entra_solo_en_red_y_conserva_codigo_host():
     host = HostFalso(
         [
-            ResultadoEjecucionRemota(0, "321\n", "", 0),
             ResultadoEjecucionRemota(0, '{"comprobaciones":{"web":true}}', "", 0),
         ]
     )
     lab = LaboratorioDocker(host, "imagen:1")
     await lab.comprobar()
-    argumentos = host.comandos[1]
-    assert argumentos[:6] == ["nsenter", "--target", "321", "--net", "--", "python3"]
+    argumentos = host.comandos[0]
+    assert argumentos[:5] == ["docker", "run", "--rm", "--network", f"container:{lab.nombre}"]
+    assert "--entrypoint" in argumentos
+    assert "python3" in argumentos
     assert "--mount" not in argumentos
     assert "--pid" not in argumentos
+    assert "--cap-drop" in argumentos
+    assert "--read-only" in argumentos
 
 
 async def test_contenedor_no_publica_puertos_ni_comparte_red_del_vps():

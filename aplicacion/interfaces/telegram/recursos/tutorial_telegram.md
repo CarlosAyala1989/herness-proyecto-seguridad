@@ -14,16 +14,20 @@ por SSH y las transferencias de archivos por SFTP.
 Para utilizar el bot deben cumplirse estas condiciones:
 
 1. El bot está iniciado y tiene conexión a Internet.
-2. Tu ID numérico está fijado como propietario en la configuración local.
-3. Ese ID está vinculado a un usuario Hermes activo y con los permisos necesarios.
+2. Tu ID numérico está fijado como propietario o incluido en
+   `HERMES_IDS_ADICIONALES_TELEGRAM`.
+3. El propietario está vinculado a un usuario Hermes activo y con los permisos
+   necesarios. Los IDs adicionales comparten esa cuenta y sus permisos.
 4. Hablas con el bot en un chat privado. Los grupos de Telegram no están admitidos.
 5. Para administrar un equipo, este debe estar registrado en el inventario,
    activo y accesible por SSH con una clave autorizada y su huella verificada.
 
-Solo el propietario puede utilizar los comandos. El nombre visible, el
-`@usuario` y conocer el enlace del bot no conceden permisos. Si aún no estás
-autorizado, `/inicio` muestra una denegación y tu ID para registrarlo desde la
-terminal del servidor. Mantén el token del bot en la configuración local.
+El propietario y los IDs adicionales registrados pueden utilizar los comandos.
+El nombre visible, el `@usuario` y conocer el enlace del bot no conceden
+permisos. Si aún no estás autorizado, `/inicio` muestra una denegación y tu ID.
+El administrador del servidor puede vincularlo a una cuenta Hermes propia o
+añadirlo a la lista de IDs adicionales para compartir los permisos del
+propietario. Mantén el token del bot en la configuración local.
 
 Ser administrador de Hermes no convierte a la cuenta SSH en administrador del
 sistema operativo. Leer recursos suele funcionar con una cuenta normal;
@@ -86,16 +90,18 @@ No selecciona un servidor ni comprueba por sí solo el acceso SSH a los equipos.
 ```
 
 Si aparece «Acceso denegado», utiliza el ID que muestra el bot para completar
-la vinculación desde la terminal del servidor. Si ya estaba configurado,
-comprueba que la cuenta Hermes esté activa y que el proceso haya cargado el
-ID del propietario. Insistir con el `@usuario` no cambia esa autorización.
+la autorización desde la terminal del servidor. Si ya estaba configurado,
+comprueba que el propietario tenga un vínculo activo, que el ID adicional esté
+en la lista JSON de `.env` y que el proceso haya cargado la configuración.
+Insistir con el `@usuario` no cambia esa autorización.
 
 ### /start
 
 **Sintaxis:** `/start`
 
 Es un alias de `/inicio`. Telegram puede enviarlo cuando pulsas **Iniciar** al
-abrir el enlace del bot. Tiene los mismos requisitos de propietario y chat privado.
+abrir el enlace del bot. Tiene los mismos requisitos de propietario o ID
+adicional y chat privado.
 
 ```text
 /start
@@ -1011,7 +1017,7 @@ de un único bloque con los otros dos.
 
 | Mensaje o situación | Qué revisar |
 | --- | --- |
-| Acceso denegado | ID del propietario en `.env`, vínculo activo, usuario Hermes activo y reinicio del proceso tras configurar el ID. |
+| Acceso denegado | Vínculo activo del propietario, ID adicional en la lista JSON de `.env` y reinicio del proceso tras cambiar la configuración. |
 | Solo atiende conversaciones privadas | Abre el chat directo con tu bot; no uses un grupo de Telegram. |
 | No hay servidores activos | Añade un equipo con `/registrar_servidor` o desde la administración local. |
 | No hay selección | Selecciona un servidor, grupo o todos; vuelve a hacerlo si reiniciaste el bot. |

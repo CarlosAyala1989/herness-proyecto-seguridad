@@ -320,7 +320,9 @@ async def operar(
     except ErrorProveedor as error:
         balance.estado = "error_configuracion"
         # Las excepciones de proveedor pueden incluir contenido arbitrario de terceros.
-        balance.causa = "Fallo del proveedor: " + _motivo_cli(str(error).encode(), b"")
+        balance.causa = "Fallo del proveedor: " + getattr(
+            error, "categoria", _motivo_cli(str(error).encode(), b"")
+        )
     except Exception as error:
         # No registrar repr/error: bibliotecas HTTP/SSH pueden incluir credenciales.
         balance.estado = "error_configuracion"

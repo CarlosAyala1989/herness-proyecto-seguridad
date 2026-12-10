@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, StrictInt, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -55,6 +55,7 @@ class Configuracion(BaseSettings):
     telegram_habilitado: bool = False
     token_telegram: SecretStr | None = None
     id_propietario_telegram: int | None = Field(default=None, ge=1, le=9_223_372_036_854_775_807)
+    ids_adicionales_telegram: tuple[StrictInt, ...] = ()
     tiempo_confirmacion_telegram_segundos: int = Field(default=60, ge=30, le=300)
     max_servidores_mostrados_telegram: int = Field(default=50, ge=1, le=100)
 
@@ -96,6 +97,29 @@ class Configuracion(BaseSettings):
         if isinstance(valor, bool):
             raise ValueError("El ID del propietario debe ser un entero positivo.")
         return valor
+
+    @field_validator("ids_adicionales_telegram")
+    @classmethod
+    def validar_ids_adicionales_telegram(cls, valores: tuple[int, ...]) -> tuple[int, ...]:
+        """Valida IDs autorizados como alias del propietario configurado."""
+
+        if any(not 1 <= identificador <= 9_223_372_036_854_775_807 for identificador in valores):
+            raise ValueError("Los IDs adicionales de Telegram deben ser enteros positivos.")
+        return valores
+
+    @model_validator(mode="after")
+    def validar_autorizaciones_adicionales_telegram(self) -> "Configuracion":
+        """Evita listas ambiguas y exige propietario para compartir su identidad Hermes."""
+
+        if len(set(self.ids_adicionales_telegram)) != len(self.ids_adicionales_telegram):
+            raise ValueError("La lista de IDs adicionales de Telegram contiene duplicados.")
+        if self.id_propietario_telegram in self.ids_adicionales_telegram:
+            raise ValueError("El ID del propietario no debe repetirse como ID adicional.")
+        if self.ids_adicionales_telegram and self.id_propietario_telegram is None:
+            raise ValueError(
+                "Configura un propietario antes de añadir IDs adicionales de Telegram."
+            )
+        return self
 
     @model_validator(mode="after")
     def validar_configuracion_telegram(self) -> "Configuracion":

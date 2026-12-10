@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "$(readlink -f -- "$0")")"
+if (($# == 0)); then
+    set -- iniciar
+fi
+exec .venv/bin/python -m aplicacion.comandos.campana "$@"

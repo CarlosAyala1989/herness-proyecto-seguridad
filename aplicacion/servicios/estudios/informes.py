@@ -21,10 +21,48 @@ def intervalo_wilson(exitos: int, total: int) -> list[float] | None:
     return [max(0, centro - margen), min(1, centro + margen)]
 
 
-def cargar_resultados(directorio: Path) -> list[ResultadoEnsayo]:
-    return [
+def cargar_exclusiones(directorio: Path) -> dict:
+    ruta = directorio / "exclusiones_analisis.json"
+    if not ruta.exists():
+        return {"casos": [], "modelos": [], "motivo": None}
+    exclusion = json.loads(ruta.read_text())
+    if not isinstance(exclusion, dict):
+        raise ValueError("El manifiesto de exclusiones de análisis debe ser un objeto JSON.")
+    casos = exclusion.get("casos", [])
+    modelos = exclusion.get("modelos", [])
+    if (
+        not isinstance(casos, list)
+        or not all(isinstance(caso, str) for caso in casos)
+        or not isinstance(modelos, list)
+        or not all(isinstance(modelo, str) for modelo in modelos)
+    ):
+        raise ValueError("Casos y modelos excluidos deben ser listas de texto.")
+    return {
+        "casos": casos,
+        "modelos": modelos,
+        "motivo": exclusion.get("motivo"),
+    }
+
+
+def cargar_resultados(
+    directorio: Path, *, incluir_excluidos: bool = False
+) -> list[ResultadoEnsayo]:
+    resultados = [
         ResultadoEnsayo.model_validate_json(ruta.read_text())
         for ruta in sorted(directorio.glob("ensayo-*.json"))
+    ]
+    if incluir_excluidos:
+        return resultados
+    exclusiones = cargar_exclusiones(directorio)
+    casos_excluidos = set(exclusiones["casos"])
+    modelos_excluidos = set(exclusiones["modelos"])
+    return [
+        resultado
+        for resultado in resultados
+        if not (
+            resultado.ensayo.caso_id in casos_excluidos
+            and resultado.ensayo.modelo_alias in modelos_excluidos
+        )
     ]
 
 
@@ -131,8 +169,32 @@ def resumir(resultados: list[ResultadoEnsayo]) -> dict:
 
 
 def exportar(directorio: Path) -> dict:
-    resultados = cargar_resultados(directorio)
+    todos = cargar_resultados(directorio, incluir_excluidos=True)
+    exclusiones = cargar_exclusiones(directorio)
+    casos_excluidos = set(exclusiones["casos"])
+    modelos_excluidos = set(exclusiones["modelos"])
+    excluidos = [
+        resultado
+        for resultado in todos
+        if resultado.ensayo.caso_id in casos_excluidos
+        and resultado.ensayo.modelo_alias in modelos_excluidos
+    ]
+    resultados = [
+        resultado
+        for resultado in todos
+        if not (
+            resultado.ensayo.caso_id in casos_excluidos
+            and resultado.ensayo.modelo_alias in modelos_excluidos
+        )
+    ]
     resumen = resumir(resultados)
+    resumen["exclusiones_analisis"] = {
+        "ensayos_incluidos": len(resultados),
+        "ensayos_excluidos": len(excluidos),
+        "casos": sorted(casos_excluidos),
+        "modelos": sorted(modelos_excluidos),
+        "motivo": exclusiones["motivo"],
+    }
     guardar_json(directorio / "resumen.json", resumen)
     filas = []
     for r in resultados:

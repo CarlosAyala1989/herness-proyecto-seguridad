@@ -76,19 +76,27 @@ class GestorTelegram(GestorMensajeria):
         identificador_externo: str | int,
         contexto: ContextoAuditoria,
     ) -> Usuario:
-        """Rechaza cualquier otro ID, aunque tenga una identidad o rol activos."""
+        """Admite el propietario y sus IDs delegados, siempre con su vínculo Hermes activo."""
 
         propietario = self._configuracion.id_propietario_telegram
-        if propietario is None or str(identificador_externo) != str(propietario):
+        identificador = str(identificador_externo)
+        identificadores_adicionales = {
+            str(valor) for valor in self._configuracion.ids_adicionales_telegram
+        }
+        es_adicional = identificador in identificadores_adicionales
+        if propietario is None or (identificador != str(propietario) and not es_adicional):
             preparar_registro_auditoria(
                 sesion,
                 usuario=None,
                 accion="autenticar_identidad_mensajeria",
                 tipo_recurso=TipoRecursoAuditoria.AUTENTICACION,
                 resultado=ResultadoAuditoria.DENEGADO,
-                detalle="La identidad no corresponde al propietario único de Telegram.",
+                detalle="La identidad no corresponde al propietario ni a un ID adicional de Telegram.",
                 contexto=contexto,
             )
             await sesion.commit()
             raise ErrorIdentidadMensajeriaNoAutorizada()
-        return await super()._autenticar(sesion, identificador_externo, contexto)
+        # Los IDs adicionales comparten la cuenta Hermes del propietario. El contexto
+        # conserva el ID real de Telegram para que la auditoría distinga al remitente.
+        identificador_vinculado = propietario if es_adicional else identificador_externo
+        return await super()._autenticar(sesion, identificador_vinculado, contexto)
