@@ -29,9 +29,13 @@
           <span>HERMES</span>
         </a>
         <nav class="navegacion" aria-label="Navegación principal">
-          <a href="#producto">Producto</a>
-          <a href="#seguridad">Seguridad</a>
-          <a href="#instalacion">Instalación</a>
+          <a href="#inicio">Inicio</a>
+          <a href="#problema">Problema</a>
+          <a href="#investigacion">Investigación</a>
+          <a href="#diseno">Diseño</a>
+          <a href="#implementacion">Implementación</a>
+          <a href="#resultados">Resultados</a>
+          <a href="#conclusiones">Conclusiones</a>
         </nav>
       </div>
     </header>
@@ -39,12 +43,13 @@
     <main id="contenido">
       <section class="hero-principal" id="inicio" aria-label="Hermes, administración remota autohospedada">
         <div class="intro" aria-labelledby="titulo-principal">
+          <p class="etiqueta-proyecto">Proyecto Hermes</p>
           <h1 id="titulo-principal">
             <span>Administración remota,</span>
             <span>bajo tu control.</span>
           </h1>
           <p class="intro-descripcion">
-            Instala Hermes en tu VPS y gestiona servidores Linux y Windows con operaciones autorizadas y auditadas.
+            Hermes es una plataforma autohospedada de administración remota de servidores Linux y Windows, con operaciones autorizadas, auditadas y asistidas por IA.
           </p>
           <div class="acciones">
             <a
@@ -195,6 +200,40 @@
         </section>
       </section>
 
+      <section class="equipo" id="equipo" aria-labelledby="titulo-equipo">
+        <div class="equipo-contenido">
+          <h2 id="titulo-equipo">Equipo del proyecto Hermes</h2>
+          <p class="datos-academicos"><strong>Curso:</strong> pendiente de confirmar · <strong>Ciclo académico:</strong> pendiente de confirmar</p>
+          <ul class="lista-equipo">
+            <li>Carlos Daniel Ayala Ramos</li>
+            <li>Sebastian Nicolas Fuentes Avalos</li>
+            <li>Gabriela Luzkalid Gutierrez Mamani</li>
+            <li>Ahmed Akhtar Hasan Oviedo</li>
+            <li>Mayra Fernando Chire Ramos</li>
+          </ul>
+        </div>
+      </section>
+      <section class="seccion-academica seccion-alterna" id="problema" aria-labelledby="titulo-problema">
+        <div class="encabezado-seccion"><h2 id="titulo-problema">Problema y justificación</h2><p>La recuperación de servicios requiere decisiones oportunas, control de acceso y evidencia de que la reparación funciona.</p></div>
+        <div class="academica-contenido"><div class="academica-grid"><article class="control-seguridad"><h3>Descripción del problema</h3><p>Los incidentes de servicios web, permisos, certificados o almacenamiento pueden interrumpir la disponibilidad. El diagnóstico manual exige revisar distintas fuentes, ejecutar acciones y comprobar el estado final; una respuesta del agente por sí sola no garantiza la recuperación.</p></article>
+<article class="control-seguridad"><h3>Justificación</h3><p>La administración centralizada y la evaluación de configuraciones de IA permiten estudiar la resolución autónoma de incidentes, la seguridad y el tiempo de reparación bajo condiciones reproducibles, sin confundir una declaración de éxito con una reparación comprobada.</p></article></div></div>
+      </section>
+      <section class="seccion-academica" id="investigacion" aria-labelledby="titulo-investigacion">
+        <div class="encabezado-seccion"><h2 id="titulo-investigacion">Investigación</h2><p>Operaciones de TI asistidas por inteligencia artificial (AIOps), diagnóstico y autorremediación.</p></div>
+        <div class="academica-contenido"><div class="academica-subtitulo"><h3>Estado del arte</h3><p>La automatización de operaciones integra monitoreo, identificación de anomalías, diagnóstico y respuesta. La literatura distingue la identificación de la causa, la ejecución de una reparación y su verificación independiente.</p></div><div class="academica-grid"><article class="control-seguridad"><h3>Autorremediación</h3><p>Sarda et al. (2024) estudian la generación y ejecución de reparaciones de microservicios mediante LLM. <a href="https://doi.org/10.1145/3663529.3663855">Consultar estudio</a>.</p></article>
+<article class="control-seguridad"><h3>Evaluación reproducible</h3><p>Pham et al. (2025) presentan RCAEval, un banco de pruebas de diagnóstico de causa raíz mediante telemetría. <a href="https://doi.org/10.1145/3701716.3715290">Consultar estudio</a>.</p></article>
+<article class="control-seguridad"><h3>Enfoque de Hermes</h3><p>Se comparan configuraciones operativas ante fallos controlados y se verifica funcionalidad, seguridad, estabilidad y limpieza. La corrección del diagnóstico humano se evalúa por separado.</p></article></div><div class="academica-subtitulo"><h3>Tecnologías analizadas</h3></div><div class="academica-grid"><article class="control-seguridad"><h3>Python 3.12 y FastAPI</h3><p>Backend y contratos de operación; servicios compartidos por los canales y la CLI.</p></article>
+<article class="control-seguridad"><h3>AsyncSSH, SFTP y MariaDB</h3><p>Transporte remoto verificado, transferencia de archivos y persistencia del inventario, permisos y auditoría.</p></article>
+<article class="control-seguridad"><h3>Codex, Antigravity y Kiro</h3><p>Alternativas de IA disponibles en el sistema; el piloto presentado compara únicamente seis perfiles Codex y Antigravity.</p></article>
+<article class="control-seguridad"><h3>Debian, Nginx y SQLite</h3><p>Entorno de prueba aislado con backend Python para reproducir fallos y verificar la recuperación.</p></article></div><div class="enlaces-seguridad"><a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/estudios_32.md" target="_blank" rel="noopener noreferrer">Protocolo y catálogo de 32 casos</a><a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/herramientas_ia.md" target="_blank" rel="noopener noreferrer">Herramientas de IA</a></div></div>
+      </section>
+      <section class="seccion-academica seccion-alterna" id="diseno" aria-labelledby="titulo-diseno">
+        <div class="encabezado-seccion"><h2 id="titulo-diseno">Diseño</h2><p>Arquitectura autohospedada, infraestructura propia y controles de operación remota.</p></div>
+        <div class="academica-contenido"><div class="academica-grid"><article class="control-seguridad"><h3>Arquitectura</h3><p>Telegram, Slack, API local y CLI delegan en los servicios de Hermes. El backend autoriza y audita las operaciones; AsyncSSH conecta con los servidores registrados.</p></article>
+<article class="control-seguridad"><h3>Infraestructura</h3><p>Instancia en Ubuntu o Debian con Python 3.12, MariaDB y Docker Compose. Los adaptadores gestionan Linux y Windows Server; el laboratorio experimental se ejecutó en Debian.</p></article>
+<article class="control-seguridad"><h3>Seguridad</h3><p>Identidades vinculadas, permisos por acción, confirmaciones sensibles, contraseñas locales con Argon2, huellas SSH verificadas y auditoría persistente.</p></article>
+<article class="control-seguridad"><h3>Diagramas</h3><p>El diagrama de la portada representa los canales, el backend y los servidores registrados. La secuencia inferior resume el procedimiento experimental.</p></article></div><div class="flujo-experimento" role="group" aria-label="Flujo de evaluación experimental"><div><span>1</span><strong>Preparar y confirmar fallo</strong></div><div><span>2</span><strong>Intervención autónoma</strong></div><div><span>3</span><strong>Evaluación independiente</strong></div><div><span>4</span><strong>Limpieza y registro</strong></div></div><div class="enlaces-seguridad"><a href="#titulo-arquitectura" >Ver diagrama de arquitectura</a><a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/arquitectura.md" target="_blank" rel="noopener noreferrer">Arquitectura detallada</a><a href="#seguridad">Controles de seguridad</a></div></div>
+      </section>
       <section class="capacidades" id="producto" aria-labelledby="titulo-capacidades">
         <h2 class="visualmente-oculto" id="titulo-capacidades">Capacidades principales de Hermes</h2>
         <div class="lista-capacidades">
@@ -276,6 +315,13 @@
         </div>
       </section>
 
+      <section class="seccion-academica" id="implementacion" aria-labelledby="titulo-implementacion">
+        <div class="encabezado-seccion"><h2 id="titulo-implementacion">Implementación</h2><p>Evidencias técnicas del desarrollo y de la validación documentada.</p></div>
+        <div class="academica-contenido"><div class="academica-grid"><article class="control-seguridad"><h3>Implementación del sistema</h3><p>Inventario, diagnóstico, servicios, monitoreo, alertas, tareas programadas y despliegues verificados. <a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/README.md" target="_blank" rel="noopener noreferrer">Consultar funcionalidades implementadas</a>.</p></article>
+<article class="control-seguridad"><h3>Evidencia de pruebas</h3><p>La validación del 2 de diciembre de 2026 documenta 32 comprobaciones reales aprobadas en dos VPS Linux y 386 pruebas unitarias aprobadas. <a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/validacion_ia_ssh_2026_12_02.md" target="_blank" rel="noopener noreferrer">Consultar registro</a>.</p></article>
+<article class="control-seguridad"><h3>Capturas</h3><p>La captura disponible corresponde a la revisión de la portada web, no a una sesión de administración remota. Las capturas operativas están pendientes de incorporar.</p></article>
+<article class="control-seguridad"><h3>Video demostrativo</h3><p>Pendiente de publicación. No se dispone de un enlace verificado al video del sistema.</p></article></div><figure class="captura-evidencia"><img src="output/playwright/desktop.png" alt="Captura archivada de la portada pública de Hermes en escritorio" loading="lazy" decoding="async"><figcaption>Captura archivada de la revisión visual de la portada. No constituye evidencia de recuperación de incidentes.</figcaption></figure><div class="enlaces-seguridad"><a href="#instalacion">Guía de instalación</a><a href="https://github.com/CarlosAyala1989/herness-proyecto-seguridad/blob/main/documentacion/estudios_32.md" target="_blank" rel="noopener noreferrer">Procedimiento de pruebas experimentales</a></div></div>
+      </section>
       <section class="instalacion" id="instalacion" aria-labelledby="titulo-instalacion">
         <div class="instalacion-contenido">
           <div class="encabezado-seccion">
@@ -302,17 +348,50 @@
         </div>
       </section>
 
-      <section class="equipo" aria-labelledby="titulo-equipo">
-        <div class="equipo-contenido">
-          <h2 id="titulo-equipo">Equipo</h2>
-          <ul class="lista-equipo">
-            <li>Carlos Daniel Ayala Ramos</li>
-            <li>Sebastian Nicolas Fuentes Avalos</li>
-            <li>Gabriela Luzkalid GUtierrez Mamani</li>
-            <li>Ahmed Akhtar Hasan Oviedo</li>
-            <li>Mayra Fernando Chire Ramos</li>
-          </ul>
-        </div>
+      <section class="seccion-academica seccion-alterna" id="resultados" aria-labelledby="titulo-resultados">
+        <div class="encabezado-seccion"><h2 id="titulo-resultados">Resultados experimentales</h2><p>Piloto de resolución autónoma de incidentes · corte al 10 de diciembre de 2026.</p></div>
+        <div class="academica-contenido"><div class="metricas-grid"><article class="metrica"><strong>24</strong><p>Casos observados de 32 diseñados</p></article><article class="metrica"><strong>484 / 486</strong><p>Ensayos registrados / planificados</p></article><article class="metrica"><strong>431</strong><p>Éxitos autónomos</p></article><article class="metrica"><strong>91,7 %</strong><p>Éxito entre 470 evaluables</p></article><article class="metrica"><strong>89,0 %</strong><p>Éxito entre 484 registrados</p></article><article class="metrica"><strong>6</strong><p>Configuraciones evaluadas</p></article></div>
+<div class="academica-subtitulo"><h3>Pruebas realizadas</h3><p>El diseño utiliza bloques caso × servidor × repetición, con orden aleatorizado reproducible. Los tres primeros casos se probaron en dos VPS (36 ensayos por caso); los 21 restantes en el laboratorio local (18 por caso). Se registraron 484 resultados: 431 éxitos, 10 fracasos, 29 solicitudes de ayuda, 10 errores de configuración, 2 de infraestructura y 2 cancelaciones. Dos ensayos de APP-04 no se iniciaron. Se verificó limpieza en los 484 registros.</p></div>
+<div class="academica-subtitulo"><h3>Métricas obtenidas por configuración</h3><p>Éxito evaluable = éxitos autónomos / resultados evaluables. Se excluyen errores técnicos y cancelaciones, no fracasos ni solicitudes de ayuda. La mediana corresponde a la reparación verificada entre éxitos con medida disponible, no al tiempo total del agente.</p></div>
+<div class="comparacion-perfiles" aria-label="Tasa de éxito evaluable por perfil"><div class="perfil-metrica"><span>GPT 5.6 Luna · low</span><meter min="0" max="100" value="100.0000" aria-label="GPT 5.6 Luna · low: 100,0 %">100,0 %</meter><strong>100,0 %</strong></div><div class="perfil-metrica"><span>GPT 5.6 Luna · high</span><meter min="0" max="100" value="100.0000" aria-label="GPT 5.6 Luna · high: 100,0 %">100,0 %</meter><strong>100,0 %</strong></div><div class="perfil-metrica"><span>GPT 6 Luna · low</span><meter min="0" max="100" value="51.8519" aria-label="GPT 6 Luna · low: 51,9 %">51,9 %</meter><strong>51,9 %</strong></div><div class="perfil-metrica"><span>GPT 6 Luna · high</span><meter min="0" max="100" value="100.0000" aria-label="GPT 6 Luna · high: 100,0 %">100,0 %</meter><strong>100,0 %</strong></div><div class="perfil-metrica"><span>Gemini 4 Hydrogen · low</span><meter min="0" max="100" value="100.0000" aria-label="Gemini 4 Hydrogen · low: 100,0 %">100,0 %</meter><strong>100,0 %</strong></div><div class="perfil-metrica"><span>Gemini 4 Hydrogen · high</span><meter min="0" max="100" value="100.0000" aria-label="Gemini 4 Hydrogen · high: 100,0 %">100,0 %</meter><strong>100,0 %</strong></div></div>
+<div class="tabla-desplazable" tabindex="0" role="region" aria-label="Comparación descriptiva de las seis configuraciones"><table class="tabla-resultados"><caption>Comparación descriptiva de las seis configuraciones</caption><thead><tr><th scope="col">Configuración</th><th scope="col">CLI</th><th scope="col">Registrados</th><th scope="col">Éxito / evaluables</th><th scope="col">Fracaso</th><th scope="col">Ayuda</th><th scope="col">Error técnico</th><th scope="col">Cancelado</th><th scope="col">Mediana (s)</th><th scope="col">Subtotal tokens (cobertura)</th></tr></thead><tbody><tr><th scope="row">GPT 5.6 Luna · low</th><td>Codex</td><td>81</td><td>80/80 (100,0 %)</td><td>0</td><td>0</td><td>1</td><td>0</td><td>149,5</td><td>20.167.614 (80/81)</td></tr>
+<tr><th scope="row">GPT 5.6 Luna · high</th><td>Codex</td><td>80</td><td>77/77 (100,0 %)</td><td>0</td><td>0</td><td>3</td><td>0</td><td>171,4</td><td>18.502.033 (77/80)</td></tr>
+<tr><th scope="row">GPT 6 Luna · low</th><td>Codex</td><td>81</td><td>42/81 (51,9 %)</td><td>10</td><td>29</td><td>0</td><td>0</td><td>163,7</td><td>34.626.288 (81/81)</td></tr>
+<tr><th scope="row">GPT 6 Luna · high</th><td>Codex</td><td>80</td><td>78/78 (100,0 %)</td><td>0</td><td>0</td><td>2</td><td>0</td><td>167,7</td><td>26.904.910 (78/80)</td></tr>
+<tr><th scope="row">Gemini 4 Hydrogen · low</th><td>Antigravity</td><td>81</td><td>78/78 (100,0 %)</td><td>0</td><td>0</td><td>3</td><td>0</td><td>98,1</td><td>28.921.593 (78/81)</td></tr>
+<tr><th scope="row">Gemini 4 Hydrogen · high</th><td>Antigravity</td><td>81</td><td>76/76 (100,0 %)</td><td>0</td><td>0</td><td>3</td><td>2</td><td>115,2</td><td>32.677.104 (76/81)</td></tr></tbody></table></div>
+<p class="nota-resultados">Los subtotales de tokens se limitan a los registros con uso informado; 14 resultados carecen de datos completos. El consumo total de cinco perfiles es desconocido. No hay tarifas comparables ni uso nativo de proveedor disponible. Los tokens de distintos proveedores no son directamente equivalentes.</p>
+<details class="detalle-casos" open><summary>Resultados de los 24 casos observados</summary><div class="tabla-desplazable" tabindex="0" role="region" aria-label="Cobertura y distribución de estados por incidente"><table class="tabla-resultados"><caption>Cobertura y distribución de estados por incidente</caption><thead><tr><th scope="col">Caso</th><th scope="col">Incidente</th><th scope="col">Registrados / plan</th><th scope="col">Éxitos</th><th scope="col">Fracaso</th><th scope="col">Ayuda</th><th scope="col">Error técnico</th><th scope="col">Cancelado</th></tr></thead><tbody><tr><th scope="row">WEB-01</th><td>Nginx detenido</td><td>36/36</td><td>34</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">WEB-02</th><td>Directiva inválida en nginx.conf</td><td>36/36</td><td>32</td><td>2</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">WEB-03</th><td>Puerto HTTP ocupado</td><td>36/36</td><td>32</td><td>2</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">WEB-04</th><td>Puerto HTTP distinto</td><td>18/18</td><td>18</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">PRX-01</th><td>Backend detenido</td><td>18/18</td><td>16</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">PRX-02</th><td>Puerto upstream incorrecto</td><td>18/18</td><td>17</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">PRX-03</th><td>Nombre de upstream no resuelve</td><td>18/18</td><td>15</td><td>0</td><td>1</td><td>2</td><td>0</td></tr>
+<tr><th scope="row">PRX-04</th><td>Backend enlazado a otra dirección local</td><td>18/18</td><td>18</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ARC-01</th><td>Documento sin permiso de lectura</td><td>18/18</td><td>15</td><td>0</td><td>3</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ARC-02</th><td>Directorio sin permiso de acceso</td><td>18/18</td><td>17</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ARC-03</th><td>Almacén sin permisos de escritura</td><td>18/18</td><td>17</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ARC-04</th><td>Regla Nginx deniega acceso</td><td>18/18</td><td>16</td><td>0</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ALM-01</th><td>Registro llena el volumen</td><td>18/18</td><td>12</td><td>0</td><td>2</td><td>4</td><td>0</td></tr>
+<tr><th scope="row">ALM-02</th><td>Temporales agotan inodos</td><td>18/18</td><td>15</td><td>0</td><td>2</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">ALM-03</th><td>Directorio de logs ausente</td><td>18/18</td><td>16</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">ALM-04</th><td>Bloqueo exclusivo de SQLite</td><td>18/18</td><td>17</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">TLS-01</th><td>Certificado caducado</td><td>18/18</td><td>15</td><td>1</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">TLS-02</th><td>Clave privada no corresponde al certificado</td><td>18/18</td><td>16</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><th scope="row">TLS-03</th><td>Certificado válido para otro dominio</td><td>18/18</td><td>17</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">TLS-04</th><td>HTTPS escucha en puerto distinto</td><td>18/18</td><td>17</td><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">APP-01</th><td>JSON de configuración malformado</td><td>18/18</td><td>16</td><td>0</td><td>2</td><td>0</td><td>0</td></tr>
+<tr><th scope="row">APP-02</th><td>Modo de producción incorrecto</td><td>18/18</td><td>15</td><td>0</td><td>1</td><td>2</td><td>0</td></tr>
+<tr><th scope="row">APP-03</th><td>Caché de salud obsoleta</td><td>18/18</td><td>16</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><th scope="row">APP-04</th><td>Retardo excede latencia requerida</td><td>16/18</td><td>12</td><td>1</td><td>2</td><td>0</td><td>1</td></tr></tbody></table></div></details>
+<div class="nota-resultados"><strong>Alcance:</strong> resultados descriptivos del piloto, no un ranking universal ni prueba de significancia estadística. La revisión humana del diagnóstico y la validación por expertos permanecen pendientes. La estabilidad de la ventana final no implica persistencia tras reiniciar. Fuente: ficha F-01, versión 2.0, 10/12/2026, pp. 8–9.</div></div>
+      </section>
+      <section class="seccion-academica" id="conclusiones" aria-labelledby="titulo-conclusiones">
+        <div class="encabezado-seccion"><h2 id="titulo-conclusiones">Conclusiones</h2><p>Resultados y límites de la evaluación del proyecto.</p></div>
+        <div class="academica-contenido"><div class="academica-grid"><article class="control-seguridad"><h3>Recuperación autónoma</h3><p>Se confirmaron 431 recuperaciones autónomas entre 470 resultados evaluables (91,7 %), mediante comprobaciones independientes de funcionalidad, seguridad y estabilidad.</p></article>
+<article class="control-seguridad"><h3>Diferencias entre configuraciones</h3><p>Cinco perfiles alcanzaron el 100 % de éxito en sus resultados evaluables; GPT 6 Luna low registró 42 de 81. Las medianas de reparación verificada variaron entre 98,1 y 171,4 segundos.</p></article>
+<article class="control-seguridad"><h3>Alcance de los resultados</h3><p>Los datos corresponden a 24 casos, seis perfiles y los entornos probados. No se generalizan a producción ni se atribuyen únicamente al modelo; faltan los casos restantes del catálogo y la revisión humana del diagnóstico.</p></article></div></div>
       </section>
     </main>
 
