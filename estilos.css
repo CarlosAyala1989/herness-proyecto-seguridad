@@ -1164,6 +1164,38 @@ p {
   background: #ffffff;
 }
 
+.equipo {
+  padding: 38px 32px 42px;
+  border-top: 1px solid var(--borde-claro);
+  background: #ffffff;
+}
+
+.equipo-contenido {
+  width: min(100%, 1500px);
+  margin-inline: auto;
+}
+
+.equipo h2 {
+  margin: 0 0 16px;
+  color: var(--tinta);
+  font-family: var(--fuente-marca);
+  font-size: 24px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.lista-equipo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  color: var(--texto-secundario);
+  font-size: 15px;
+  list-style: none;
+}
+
 .marca-pie {
   font-size: 24px;
 }
