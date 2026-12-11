@@ -1,0 +1,21 @@
+﻿Código,Atributo,Requerimiento,Descripción/medida,Módulo
+RNF-01,Seguridad,Identidad,Argon2 protege hashes; HTTP Basic se restringe al enlace local de la instalación.,autenticacion.py; contrasenas.py; instalar_local.sh
+RNF-02,Seguridad,Autenticidad SSH,known_hosts y huella SHA-256 del destino; clave o agente SSH para sesión ordinaria.,conexiones/transporte_ssh.py
+RNF-03,Seguridad,Autorización,RBAC con 3 roles iniciales y 29 permisos; comprobación por operación.,migraciones 0001–0013; autenticacion.py
+RNF-04,Seguridad,Secretos,Referencias SSH en BD; archivos .env y .secretos excluidos de Git; capacidad IA modo 600.,README.md; .gitignore; sesion_ia.py
+RNF-05,Seguridad,Control de cambios,Confirmación de cambios sensibles; tokens de un uso en mensajería.,acciones/registro.py; interfaces/telegram; interfaces/slack
+RNF-06,Seguridad,Límite de autenticación,"10 intentos por 60 s por origen, valor inicial configurable; estado local al proceso.",configuracion.py; seguridad/limite_autenticacion.py
+RNF-07,Seguridad,Aislamiento de BD,127.0.0.1:3378 → contenedor 3306 por defecto; red hermes-red y no-new-privileges.,infraestructura/compose.yaml
+RNF-08,Seguridad,Integridad de datos,SHA-256 de artefacto y respaldo; valida versión vigente y reversión.,gestor_despliegues.py
+RNF-09,Seguridad,Rutas,"Valida ruta absoluta, raíz permitida y ruta remota canónica; Linux verifica permisos POSIX.",gestor_archivos.py; rutas_remotas.py; transporte_ssh.py
+RNF-10,Rendimiento,SSH,"Conexión 10 s, autenticación 10 s, operación 15 s y salida 65 536 bytes (valores iniciales).",configuracion.py
+RNF-11,Rendimiento,Acciones múltiples,"4 concurrentes; hasta 100 destinos por solicitud; plazo individual 45 s, valores iniciales.",configuracion.py; gestor_acciones_multiples.py
+RNF-12,Rendimiento,Transferencias,8 MiB de tamaño inicial máximo; bloques de 65 536 bytes.,configuracion.py; gestor_archivos.py
+RNF-13,Rendimiento,Sesiones IA,128 herramientas por tarea y plazo 1800 s iniciales; una tarea por instancia IALocal.,configuracion.py; ia_local.py; sesion_ia.py
+RNF-14,Disponibilidad,Monitoreo,"Ciclo 60 s, 4 concurrentes, plazo 45 s; 3 intentos de notificación, valores iniciales.",configuracion.py; monitoreo/motor.py
+RNF-15,Disponibilidad,Tareas persistentes,"Revisión cada 15 s; bloqueo 600 s; hasta 20 tareas/ciclo y 2 concurrentes, valores iniciales.",configuracion.py; tareas/motor.py
+RNF-16,Disponibilidad,Persistencia,Volumen hermes-datos-mariadb y reinicio del contenedor unless-stopped; healthcheck 10 s.,infraestructura/compose.yaml
+RNF-17,Compatibilidad,Linux controlador,Instalador valida Ubuntu 24.04 y Debian 12/13 con systemd; Python 3.12.,instalar.sh; infraestructura/instalar_local.sh; pyproject.toml
+RNF-18,Compatibilidad,Adaptadores remotos,Contrato normalizado; Linux Bash/systemctl y Windows Server PowerShell/OpenSSH.,adaptadores/linux.py; adaptadores/windows.py
+RNF-19,Mantenibilidad,Capas y evolución,"Paquetes de interfaces, servicios, adaptadores y modelos; 13 migraciones; contratos Pydantic.",documentacion/arquitectura.md; migraciones/versiones
+RNF-20,Reproducibilidad,Laboratorio experimental,"Debian aislado: 1 CPU, 512 MiB, 128 PID, volumen de 16 MiB y 256 inodos; verificación final 30 s por defecto, intervalo 2 s.",documentacion/estudios_32.md; infraestructura/estudio_32_investigacion.json

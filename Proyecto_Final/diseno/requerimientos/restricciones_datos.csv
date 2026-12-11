@@ -1,0 +1,23 @@
+﻿Tabla,UNIQUE,CHECK
+permisos,codigo,—
+roles,nombre,—
+usuarios,nombre_usuario,—
+grupos_servidores,nombre,—
+servidores,"nombre; direccion, puerto_ssh",puerto_ssh BETWEEN 1 AND 65535
+roles_permisos,—,—
+usuarios_roles,—,—
+servidores_grupos,—,—
+registros_auditoria,—,—
+identidades_mensajeria,"canal, identificador_externo; id_usuario, canal",—
+configuraciones_monitoreo,id_servidor,cada umbral IS NULL OR BETWEEN 0 AND 100
+servicios_criticos_monitoreo,"id_configuracion_monitoreo, nombre_servicio",—
+alertas,clave_activa,—
+suscripciones_alertas,id_identidad_mensajeria,—
+notificaciones_alertas,"id_alerta, id_identidad_mensajeria, fase",intentos >= 0
+tareas_programadas,—,una_vez con intervalo NULL; intervalo con intervalo_segundos >= 60
+ejecuciones_tareas,"id_tarea_programada, programada_para",—
+notificaciones_tareas,"id_ejecucion_tarea, id_identidad_mensajeria",intentos >= 0
+rutas_archivos_permitidas,"id_servidor, ruta",permite_lectura = 1 OR permite_escritura = 1
+plantillas_despliegue,nombre,—
+aplicaciones_administradas,"id_servidor, nombre",—
+despliegues_aplicaciones,—,—

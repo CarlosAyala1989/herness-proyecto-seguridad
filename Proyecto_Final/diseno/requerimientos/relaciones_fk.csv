@@ -1,0 +1,24 @@
+﻿Tabla hija,Columna,Referencia,ON DELETE,Padre por hijo,Hijos por padre
+roles_permisos,id_rol,roles.id_rol,CASCADE,1,0..N
+roles_permisos,id_permiso,permisos.id_permiso,CASCADE,1,0..N
+usuarios_roles,id_usuario,usuarios.id_usuario,CASCADE,1,0..N
+usuarios_roles,id_rol,roles.id_rol,CASCADE,1,0..N
+servidores_grupos,id_servidor,servidores.id_servidor,CASCADE,1,0..N
+servidores_grupos,id_grupo,grupos_servidores.id_grupo,CASCADE,1,0..N
+registros_auditoria,id_usuario,usuarios.id_usuario,SET NULL,0..1,0..N
+identidades_mensajeria,id_usuario,usuarios.id_usuario,CASCADE,1,0..N
+configuraciones_monitoreo,id_servidor,servidores.id_servidor,CASCADE,1,0..1
+servicios_criticos_monitoreo,id_configuracion_monitoreo,configuraciones_monitoreo.id_configuracion_monitoreo,CASCADE,1,0..N
+alertas,id_servidor,servidores.id_servidor,SET NULL,0..1,0..N
+suscripciones_alertas,id_identidad_mensajeria,identidades_mensajeria.id_identidad_mensajeria,CASCADE,1,0..1
+notificaciones_alertas,id_alerta,alertas.id_alerta,CASCADE,1,0..N
+notificaciones_alertas,id_identidad_mensajeria,identidades_mensajeria.id_identidad_mensajeria,SET NULL,0..1,0..N
+tareas_programadas,id_usuario_creador,usuarios.id_usuario,SET NULL,0..1,0..N
+ejecuciones_tareas,id_tarea_programada,tareas_programadas.id_tarea_programada,CASCADE,1,0..N
+notificaciones_tareas,id_ejecucion_tarea,ejecuciones_tareas.id_ejecucion_tarea,CASCADE,1,0..N
+notificaciones_tareas,id_identidad_mensajeria,identidades_mensajeria.id_identidad_mensajeria,SET NULL,0..1,0..N
+rutas_archivos_permitidas,id_servidor,servidores.id_servidor,CASCADE,1,0..N
+aplicaciones_administradas,id_servidor,servidores.id_servidor,CASCADE,1,0..N
+aplicaciones_administradas,id_plantilla_despliegue,plantillas_despliegue.id_plantilla_despliegue,RESTRICT,1,0..N
+despliegues_aplicaciones,id_aplicacion_administrada,aplicaciones_administradas.id_aplicacion_administrada,CASCADE,1,0..N
+despliegues_aplicaciones,id_usuario,usuarios.id_usuario,SET NULL,0..1,0..N

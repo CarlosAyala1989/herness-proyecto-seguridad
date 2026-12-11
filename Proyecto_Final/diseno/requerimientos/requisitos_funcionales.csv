@@ -1,0 +1,28 @@
+﻿Código,Requerimiento,Descripción,Funcionalidad/Módulo existente
+RF-01,Autenticación local,Valida credenciales HTTP Basic por solicitud y el estado activo del usuario mediante Argon2.,seguridad/autenticacion.py; seguridad/contrasenas.py
+RF-02,Inventario de servidores y grupos,"Consulta, crea, actualiza y elimina registros; asocia servidores a grupos.",rutas/inventario.py; servicios/gestor_inventario.py
+RF-03,Gestión de acceso,"Crea y modifica usuarios, consulta roles y permisos, asigna y retira roles.",rutas/acceso.py; servicios/gestor_acceso.py
+RF-04,Conexión remota,Comprueba identidad y acceso mediante SSH a destinos registrados.,rutas/conexiones.py; conexiones/transporte_ssh.py
+RF-05,Diagnóstico y capacidad,"Consulta disponibilidad, CPU, RAM, disco, uptime, sistema e identidad.",adaptadores/diagnostico.py; acciones/registro.py
+RF-06,"Procesos, red y eventos","Consulta procesos, puertos y eventos; termina el proceso identificado.",adaptadores/operaciones.py; acciones/registro.py
+RF-07,Servicios remotos,"Consulta, inicia, detiene y reinicia servicios de sistema.",acciones/registro.py; adaptadores/linux.py; adaptadores/windows.py
+RF-08,Reinicio de servidor,Solicita reinicio remoto controlado.,acciones/registro.py; servicios/gestor_acciones.py
+RF-09,Operaciones múltiples,"Ejecuta una acción sobre selección de servidores, grupo o activos con resultado por destino.",servicios/gestor_acciones_multiples.py; rutas/acciones.py
+RF-10,Canal Telegram,Recibe operaciones en conversación privada y devuelve resultados.,interfaces/telegram/bot.py; servicios/gestor_telegram.py
+RF-11,Canal Slack,Interpreta /hermes y botones en mensajes directos mediante Socket Mode.,interfaces/slack/bot.py; servicios/gestor_slack.py
+RF-12,Monitoreo,"Sondea disponibilidad, CPU, memoria, disco y servicios críticos.",monitoreo/motor.py; monitoreo/evaluador.py; servicios/gestor_configuracion_monitoreo.py
+RF-13,Notificación de alertas,Persiste aperturas y recuperaciones y entrega notificaciones a suscripciones activas.,monitoreo/notificaciones.py; modelos/monitoreo.py
+RF-14,Tareas programadas,"Crea, consulta y cancela tareas de una vez o intervalo, con historial.",servicios/gestor_tareas.py; tareas/motor.py; rutas/tareas.py
+RF-15,Cuentas de sistema,"Consulta, crea deshabilitada, bloquea, habilita, cambia grupos y elimina cuentas locales.",adaptadores/usuarios.py; acciones/registro.py
+RF-16,SFTP,"Consulta, descarga y carga archivos dentro de raíces autorizadas.",servicios/gestor_archivos.py; seguridad/rutas_remotas.py
+RF-17,Aplicaciones administradas,Registra plantillas de archivo único y aplicaciones asociadas a servidor.,servicios/gestor_despliegues.py; rutas/despliegues.py
+RF-18,Despliegue y reversión,"Instala archivo, crea respaldo previo, verifica SHA-256 y servicio configurado; restaura ante fallo capturado.",servicios/gestor_despliegues.py; modelos/despliegue.py
+RF-19,Auditoría,Registra decisiones y resultados de acciones; consulta historial paginado.,servicios/auditoria.py; servicios/consulta_auditoria.py; rutas/auditoria.py
+RF-20,Selección de IA,"Selecciona Codex CLI, Antigravity CLI o Kiro CLI, modelo y esfuerzo compatible desde /ia.",interfaces/telegram/ia.py; servicios/ia_local.py; servicios/gestor_telegram.py
+RF-21,Herramientas efímeras de IA,Ofrece acceso a inventario y acciones por socket Unix de sesión; reutiliza conexiones SSH.,servicios/sesion_ia.py; servicios/instrucciones_ia.py
+RF-22,Script SSH avanzado,Ejecuta script Bash o PowerShell mediante ejecutar_comando_ssh.,acciones/registro.py; servicios/gestor_acciones.py
+RF-23,Resultado de IA,Comunica el resultado o error del modelo seleccionado y registra el estado de la tarea.,interfaces/telegram/ia.py; servicios/gestor_telegram.py
+RF-24,Ensayos controlados,Planifica y ejecuta incidentes aislados con un perfil asignado por ensayo.,servicios/estudios/planificacion.py; servicios/estudios/ejecucion.py
+RF-25,Evaluación y evidencia experimental,"Evalúa funcionalidad, seguridad y estabilidad al cierre; guarda diario y JSON y verifica limpieza.",servicios/estudios/agente.py; servicios/estudios/ejecucion.py; servicios/estudios/informes.py
+RF-26,Salud del backend,Expone /salud y comprueba conectividad de MariaDB.,rutas/salud.py; base_datos.py
+RF-27,Operación manual independiente de IA,"Expone acciones determinísticas por API, Telegram y Slack sin invocar modelo.",rutas/acciones.py; servicios/gestor_mensajeria.py; servicios/gestor_acciones.py

@@ -1,0 +1,28 @@
+﻿RF,Regla,Regla de negocio y seguridad,Referencia de prueba (familia)
+RF-01,RN-01,La cuenta inactiva o credencial inválida genera rechazo y registro de auditoría; no se devuelve el hash.,SEG-01
+RF-02,RN-02,Exige consultar_inventario o gestionar_inventario según acción; nombre y dirección/puerto son únicos; eliminación confirmada.,Inventario; SEG-01
+RF-03,RN-03,Exige gestionar_acceso; conserva al menos un administrador activo.,SEG-01
+RF-04,RN-04,Exige comprobar_conexion; verifica known_hosts y SHA-256; usa clave o ssh-agent.,SSH-01
+RF-05,RN-05,obtener_diagnostico y obtener_capacidad exigen consultar_diagnostico; las métricas indisponibles se distinguen.,SSH-02
+RF-06,RN-06,"Exige ejecutar_acciones_lectura, consultar_diagnostico, consultar_registros o gestionar_procesos según operación; terminación con PID, identidad de inicio y confirmación.",OPS; seguridad
+RF-07,RN-07,Consulta: consultar_servicios. Cambios: gestionar_servicios y confirmación.,OPS-01
+RF-08,RN-08,Exige reiniciar_servidor y confirmar=true antes de SSH.,OPS; control negativo
+RF-09,RN-09,"Aplica permisos y validación por acción, concurrencia y plazo por destino; conserva fallos individuales.",OPS múltiple
+RF-10,RN-10,ID propietario o ID adicional configurado; los adicionales usan vínculo activo del propietario y se auditan con origen real. Confirmación efímera para mutaciones.,EXT-TG-01
+RF-11,RN-11,Valida identidad equipo:usuario vinculada y activa; aplica permiso por acción y confirmación de un uso.,EXT-SL-01
+RF-12,RN-12,Configura umbrales y destinos con gestionar_monitoreo; consulta con consultar_monitoreo; deduplica alertas por clave activa.,Monitoreo
+RF-13,RN-13,"Registra fase, estado e intentos; reintentos acotados; el destinatario Telegram automático es propietario.",Monitoreo
+RF-14,RN-14,"Exige gestionar_tareas para crear/cancelar y permiso de acción al ejecutar; destinos congelados, ocurrencia única por tarea/fecha, intervalo mínimo 60 s.",Tareas
+RF-15,RN-15,"Exige permisos separados de consulta, gestión, protegidos y eliminación; mutaciones confirmadas; cuenta SSH y cuentas protegidas sujetas a validaciones reforzadas.",Usuarios Linux; WIN-01
+RF-16,RN-16,"Permisos consultar_archivos, descargar_archivos, cargar_archivos y gestionar_rutas_archivos; escritura solo en raíces habilitadas; sobrescritura explícita en API.",Archivos
+RF-17,RN-17,Exige gestionar_aplicaciones; plantilla y SO compatibles; nombre único por servidor.,Despliegues
+RF-18,RN-18,Exige desplegar_aplicaciones o revertir_despliegues y confirmación; conserva resultado y verifica recuperación; no equivale a transacción atómica remota.,Despliegues
+RF-19,RN-19,"Consulta con consultar_auditoria; almacena actor, recurso, canal, resultado e identificador cuando existe; no contiene contraseñas.",SEG-01; auditoría
+RF-20,RN-20,La identidad admitida resuelve la cuenta propietaria con rol administrador; sesión de IA habilitada y una tarea simultánea por instancia.,IA local
+RF-21,RN-21,"Token privado, modo 600, autorización por llamada, límites configurados y cierre de sesión/conexiones.",IA local
+RF-22,RN-22,"Exige ejecutar_comandos_ssh y confirmación explícita; audita SHA-256, plazo y código de salida; los privilegios los determina la cuenta remota.",IA y SSH
+RF-23,RN-23,ErrorIALocal se informa al chat con autorización vigente; cancelación registra estado interrumpida; no presenta error como reparación verificada.,IA local
+RF-24,RN-24,Confirma fallo antes de invocar el participante; política sin_intervencion_v1 fija el perfil y separa fases.,F-01
+RF-25,RN-25,"pedir_ayuda cierra autonomía; el éxito exige finalizar, veredicto válido y limpieza; no reintenta ni sustituye modelo.",F-01
+RF-26,RN-26,SELECT 1 verifica BD; errores no se equiparan a salud.,Salud
+RF-27,RN-27,"La operación manual aplica la misma autorización; requiere disponibilidad del núcleo, BD y destino.",OPS-01
