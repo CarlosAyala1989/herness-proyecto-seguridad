@@ -1,0 +1,617 @@
+$ .venv/bin/pytest --cov=aplicacion --cov-report=term-missing
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0
+rootdir: /VMQEMU/proyecto-seguridad-hernes
+configfile: pyproject.toml
+testpaths: pruebas
+plugins: cov-7.1.0, anyio-4.15.1, asyncio-1.4.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 517 items / 26 deselected / 491 selected
+
+pruebas/unitarias/test_acciones_multiples.py ..............              [  2%]
+pruebas/unitarias/test_adaptadores_usuarios.py ......................... [  7%]
+                                                                         [  7%]
+pruebas/unitarias/test_campana_estudios.py ............                  [ 10%]
+pruebas/unitarias/test_codex_local.py .................                  [ 13%]
+pruebas/unitarias/test_configuracion.py ...........                      [ 16%]
+pruebas/unitarias/test_contratos_despliegues.py ........                 [ 17%]
+pruebas/unitarias/test_contratos_tareas.py .........                     [ 19%]
+pruebas/unitarias/test_credenciales_y_adaptadores.py ..........          [ 21%]
+pruebas/unitarias/test_descarga_instalador.py ........                   [ 23%]
+pruebas/unitarias/test_estudios.py ..................................... [ 30%]
+........................................................                 [ 42%]
+pruebas/unitarias/test_ia_local.py ................................      [ 48%]
+pruebas/unitarias/test_instalador.py FFF..F......................        [ 54%]
+pruebas/unitarias/test_interfaz_slack.py ..............                  [ 57%]
+pruebas/unitarias/test_interfaz_telegram.py ............................ [ 62%]
+.....................                                                    [ 67%]
+pruebas/unitarias/test_limite_autenticacion.py .                         [ 67%]
+pruebas/unitarias/test_motor_acciones.py ............................... [ 73%]
+.......                                                                  [ 75%]
+pruebas/unitarias/test_motor_monitoreo.py ...........                    [ 77%]
+pruebas/unitarias/test_operaciones_agentes.py .......................... [ 82%]
+.........                                                                [ 84%]
+pruebas/unitarias/test_propietario_telegram.py ......................    [ 89%]
+pruebas/unitarias/test_registrar_servidor.py .....                       [ 90%]
+pruebas/unitarias/test_rutas_remotas.py ............                     [ 92%]
+pruebas/unitarias/test_salud.py ....                                     [ 93%]
+pruebas/unitarias/test_seguridad_y_validacion.py .........               [ 95%]
+pruebas/unitarias/test_servicios_linux_ejecucion.py ............         [ 97%]
+pruebas/unitarias/test_sesion_ia.py ............                         [100%]
+
+=================================== FAILURES ===================================
+______ test_genera_secretos_privados_y_conserva_configuracion_al_repetir _______
+
+entorno_asistente = PosixPath('/VMQEMU/python/tmp/pytest-of-carlos-daniel/pytest-0/test_genera_secretos_privados_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79858d681040>
+
+    def test_genera_secretos_privados_y_conserva_configuracion_al_repetir(
+        entorno_asistente, monkeypatch
+    ):
+        responder(monkeypatch, ["n", "n", "", ""])
+>       asistente.configurar()
+
+/VMQEMU/proyecto-seguridad-hernes/pruebas/unitarias/test_instalador.py:41:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/VMQEMU/proyecto-seguridad-hernes/aplicacion/comandos/configurar_instalacion.py:118: in configurar
+    configuracion = Configuracion(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+__pydantic_self__ = Configuracion(), _case_sensitive = None
+_nested_model_default_partial_update = None, _env_prefix = None
+_env_prefix_target = None, _env_file = None, _env_file_encoding = None
+_env_ignore_empty = None, _env_nested_delimiter = None
+_env_nested_max_split = None, _env_parse_none_str = None
+_env_parse_enums = None, _cli_prog_name = None, _cli_parse_args = None
+_cli_settings_source = None, _cli_parse_none_str = None
+_cli_hide_none_type = None, _cli_avoid_json = None, _cli_enforce_required = None
+_cli_use_class_docs_for_groups = None, _cli_show_env_vars = None
+_cli_exit_on_error = None, _cli_prefix = None, _cli_flag_prefix_char = None
+_cli_implicit_flags = None, _cli_ignore_unknown_args = None
+_cli_kebab_case = None, _cli_shortcuts = None, _secrets_dir = None
+_build_sources = None
+values = {'entorno': 'produccion', 'host_api': '127.0.0.1', 'puerto_api': '8000', 'nivel_log': 'INFO', ...}
+
+    def __init__(
+        __pydantic_self__,
+        _case_sensitive: bool | None = None,
+        _nested_model_default_partial_update: bool | None = None,
+        _env_prefix: str | None = None,
+        _env_prefix_target: EnvPrefixTarget | None = None,
+        _env_file: DotenvType | None = ENV_FILE_SENTINEL,
+        _env_file_encoding: str | None = None,
+        _env_ignore_empty: bool | None = None,
+        _env_nested_delimiter: str | None = None,
+        _env_nested_max_split: int | None = None,
+        _env_parse_none_str: str | None = None,
+        _env_parse_enums: bool | None = None,
+        _cli_prog_name: str | None = None,
+        _cli_parse_args: bool | list[str] | tuple[str, ...] | None = None,
+        _cli_settings_source: CliSettingsSource[Any] | None = None,
+        _cli_parse_none_str: str | None = None,
+        _cli_hide_none_type: bool | None = None,
+        _cli_avoid_json: bool | None = None,
+        _cli_enforce_required: bool | None = None,
+        _cli_use_class_docs_for_groups: bool | None = None,
+        _cli_show_env_vars: bool | None = None,
+        _cli_exit_on_error: bool | None = None,
+        _cli_prefix: str | None = None,
+        _cli_flag_prefix_char: str | None = None,
+        _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None,
+        _cli_ignore_unknown_args: bool | None = None,
+        _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None,
+        _cli_shortcuts: Mapping[str, str | list[str]] | None = None,
+        _secrets_dir: PathType | None = None,
+        _build_sources: tuple[tuple[PydanticBaseSettingsSource, ...], dict[str, Any]] | None = None,
+        **values: Any,
+    ) -> None:
+        sources, init_kwargs = (
+            _build_sources
+            if _build_sources is not None
+            else __pydantic_self__.__class__._settings_init_sources(
+                _case_sensitive=_case_sensitive,
+                _nested_model_default_partial_update=_nested_model_default_partial_update,
+                _env_prefix=_env_prefix,
+                _env_prefix_target=_env_prefix_target,
+                _env_file=_env_file,
+                _env_file_encoding=_env_file_encoding,
+                _env_ignore_empty=_env_ignore_empty,
+                _env_nested_delimiter=_env_nested_delimiter,
+                _env_nested_max_split=_env_nested_max_split,
+                _env_parse_none_str=_env_parse_none_str,
+                _env_parse_enums=_env_parse_enums,
+                _cli_prog_name=_cli_prog_name,
+                _cli_parse_args=_cli_parse_args,
+                _cli_settings_source=_cli_settings_source,
+                _cli_parse_none_str=_cli_parse_none_str,
+                _cli_hide_none_type=_cli_hide_none_type,
+                _cli_avoid_json=_cli_avoid_json,
+                _cli_enforce_required=_cli_enforce_required,
+                _cli_use_class_docs_for_groups=_cli_use_class_docs_for_groups,
+                _cli_show_env_vars=_cli_show_env_vars,
+                _cli_exit_on_error=_cli_exit_on_error,
+                _cli_prefix=_cli_prefix,
+                _cli_flag_prefix_char=_cli_flag_prefix_char,
+                _cli_implicit_flags=_cli_implicit_flags,
+                _cli_ignore_unknown_args=_cli_ignore_unknown_args,
+                _cli_kebab_case=_cli_kebab_case,
+                _cli_shortcuts=_cli_shortcuts,
+                _secrets_dir=_secrets_dir,
+                _init_kwargs=values,
+            )
+        )
+
+>       super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for Configuracion
+E       ids_adicionales_telegram
+E         Input should be a valid tuple [type=tuple_type, input_value='[]', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/tuple_type
+
+/VMQEMU/proyecto-seguridad-hernes/.venv/lib/python3.12/site-packages/pydantic_settings/main.py:262: ValidationError
+----------------------------- Captured stdout call -----------------------------
+Se generarán contraseñas aleatorias de MariaDB y un .env privado.
+Hermes y su base de datos se ejecutan en este servidor, con tus propias credenciales.
+___________ test_token_no_se_imprime_y_se_reintenta_formato_invalido ___________
+
+entorno_asistente = PosixPath('/VMQEMU/python/tmp/pytest-of-carlos-daniel/pytest-0/test_token_no_se_imprime_y_se_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79858dc3fad0>
+capsys = <_pytest.capture.CaptureFixture object at 0x79858dc3fa40>
+
+    def test_token_no_se_imprime_y_se_reintenta_formato_invalido(
+        entorno_asistente, monkeypatch, capsys
+    ):
+        token = "123456789:" + "A" * 35
+        secretos = iter(["invalido", token])
+        monkeypatch.setattr(asistente, "getpass", lambda _: next(secretos))
+        responder(monkeypatch, ["s", "n", "n", "n"])
+>       asistente.configurar()
+
+/VMQEMU/proyecto-seguridad-hernes/pruebas/unitarias/test_instalador.py:68:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/VMQEMU/proyecto-seguridad-hernes/aplicacion/comandos/configurar_instalacion.py:118: in configurar
+    configuracion = Configuracion(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+__pydantic_self__ = Configuracion(), _case_sensitive = None
+_nested_model_default_partial_update = None, _env_prefix = None
+_env_prefix_target = None, _env_file = None, _env_file_encoding = None
+_env_ignore_empty = None, _env_nested_delimiter = None
+_env_nested_max_split = None, _env_parse_none_str = None
+_env_parse_enums = None, _cli_prog_name = None, _cli_parse_args = None
+_cli_settings_source = None, _cli_parse_none_str = None
+_cli_hide_none_type = None, _cli_avoid_json = None, _cli_enforce_required = None
+_cli_use_class_docs_for_groups = None, _cli_show_env_vars = None
+_cli_exit_on_error = None, _cli_prefix = None, _cli_flag_prefix_char = None
+_cli_implicit_flags = None, _cli_ignore_unknown_args = None
+_cli_kebab_case = None, _cli_shortcuts = None, _secrets_dir = None
+_build_sources = None
+values = {'entorno': 'produccion', 'host_api': '127.0.0.1', 'puerto_api': '8000', 'nivel_log': 'INFO', ...}
+
+    def __init__(
+        __pydantic_self__,
+        _case_sensitive: bool | None = None,
+        _nested_model_default_partial_update: bool | None = None,
+        _env_prefix: str | None = None,
+        _env_prefix_target: EnvPrefixTarget | None = None,
+        _env_file: DotenvType | None = ENV_FILE_SENTINEL,
+        _env_file_encoding: str | None = None,
+        _env_ignore_empty: bool | None = None,
+        _env_nested_delimiter: str | None = None,
+        _env_nested_max_split: int | None = None,
+        _env_parse_none_str: str | None = None,
+        _env_parse_enums: bool | None = None,
+        _cli_prog_name: str | None = None,
+        _cli_parse_args: bool | list[str] | tuple[str, ...] | None = None,
+        _cli_settings_source: CliSettingsSource[Any] | None = None,
+        _cli_parse_none_str: str | None = None,
+        _cli_hide_none_type: bool | None = None,
+        _cli_avoid_json: bool | None = None,
+        _cli_enforce_required: bool | None = None,
+        _cli_use_class_docs_for_groups: bool | None = None,
+        _cli_show_env_vars: bool | None = None,
+        _cli_exit_on_error: bool | None = None,
+        _cli_prefix: str | None = None,
+        _cli_flag_prefix_char: str | None = None,
+        _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None,
+        _cli_ignore_unknown_args: bool | None = None,
+        _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None,
+        _cli_shortcuts: Mapping[str, str | list[str]] | None = None,
+        _secrets_dir: PathType | None = None,
+        _build_sources: tuple[tuple[PydanticBaseSettingsSource, ...], dict[str, Any]] | None = None,
+        **values: Any,
+    ) -> None:
+        sources, init_kwargs = (
+            _build_sources
+            if _build_sources is not None
+            else __pydantic_self__.__class__._settings_init_sources(
+                _case_sensitive=_case_sensitive,
+                _nested_model_default_partial_update=_nested_model_default_partial_update,
+                _env_prefix=_env_prefix,
+                _env_prefix_target=_env_prefix_target,
+                _env_file=_env_file,
+                _env_file_encoding=_env_file_encoding,
+                _env_ignore_empty=_env_ignore_empty,
+                _env_nested_delimiter=_env_nested_delimiter,
+                _env_nested_max_split=_env_nested_max_split,
+                _env_parse_none_str=_env_parse_none_str,
+                _env_parse_enums=_env_parse_enums,
+                _cli_prog_name=_cli_prog_name,
+                _cli_parse_args=_cli_parse_args,
+                _cli_settings_source=_cli_settings_source,
+                _cli_parse_none_str=_cli_parse_none_str,
+                _cli_hide_none_type=_cli_hide_none_type,
+                _cli_avoid_json=_cli_avoid_json,
+                _cli_enforce_required=_cli_enforce_required,
+                _cli_use_class_docs_for_groups=_cli_use_class_docs_for_groups,
+                _cli_show_env_vars=_cli_show_env_vars,
+                _cli_exit_on_error=_cli_exit_on_error,
+                _cli_prefix=_cli_prefix,
+                _cli_flag_prefix_char=_cli_flag_prefix_char,
+                _cli_implicit_flags=_cli_implicit_flags,
+                _cli_ignore_unknown_args=_cli_ignore_unknown_args,
+                _cli_kebab_case=_cli_kebab_case,
+                _cli_shortcuts=_cli_shortcuts,
+                _secrets_dir=_secrets_dir,
+                _init_kwargs=values,
+            )
+        )
+
+>       super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for Configuracion
+E       ids_adicionales_telegram
+E         Input should be a valid tuple [type=tuple_type, input_value='[]', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/tuple_type
+
+/VMQEMU/proyecto-seguridad-hernes/.venv/lib/python3.12/site-packages/pydantic_settings/main.py:262: ValidationError
+----------------------------- Captured stdout call -----------------------------
+Se generarán contraseñas aleatorias de MariaDB y un .env privado.
+Hermes y su base de datos se ejecutan en este servidor, con tus propias credenciales.
+El formato del token no es válido. Vuelve a introducirlo.
+_____________ test_configura_credenciales_propias_de_ambos_canales _____________
+
+entorno_asistente = PosixPath('/VMQEMU/python/tmp/pytest-of-carlos-daniel/pytest-0/test_configura_credenciales_pr0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79858de134a0>
+capsys = <_pytest.capture.CaptureFixture object at 0x79858de11580>
+
+    def test_configura_credenciales_propias_de_ambos_canales(entorno_asistente, monkeypatch, capsys):
+        telegram = "123456789:" + "T" * 35
+        slack_bot = "xoxb-" + "B" * 30
+        slack_app = "xapp-" + "A" * 30
+        secretos = iter([telegram, slack_bot, slack_app])
+        monkeypatch.setattr(asistente, "getpass", lambda _: next(secretos))
+        responder(monkeypatch, ["", "", "n", "n"])
+>       asistente.configurar()
+
+/VMQEMU/proyecto-seguridad-hernes/pruebas/unitarias/test_instalador.py:84:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/VMQEMU/proyecto-seguridad-hernes/aplicacion/comandos/configurar_instalacion.py:118: in configurar
+    configuracion = Configuracion(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+__pydantic_self__ = Configuracion(), _case_sensitive = None
+_nested_model_default_partial_update = None, _env_prefix = None
+_env_prefix_target = None, _env_file = None, _env_file_encoding = None
+_env_ignore_empty = None, _env_nested_delimiter = None
+_env_nested_max_split = None, _env_parse_none_str = None
+_env_parse_enums = None, _cli_prog_name = None, _cli_parse_args = None
+_cli_settings_source = None, _cli_parse_none_str = None
+_cli_hide_none_type = None, _cli_avoid_json = None, _cli_enforce_required = None
+_cli_use_class_docs_for_groups = None, _cli_show_env_vars = None
+_cli_exit_on_error = None, _cli_prefix = None, _cli_flag_prefix_char = None
+_cli_implicit_flags = None, _cli_ignore_unknown_args = None
+_cli_kebab_case = None, _cli_shortcuts = None, _secrets_dir = None
+_build_sources = None
+values = {'entorno': 'produccion', 'host_api': '127.0.0.1', 'puerto_api': '8000', 'nivel_log': 'INFO', ...}
+
+    def __init__(
+        __pydantic_self__,
+        _case_sensitive: bool | None = None,
+        _nested_model_default_partial_update: bool | None = None,
+        _env_prefix: str | None = None,
+        _env_prefix_target: EnvPrefixTarget | None = None,
+        _env_file: DotenvType | None = ENV_FILE_SENTINEL,
+        _env_file_encoding: str | None = None,
+        _env_ignore_empty: bool | None = None,
+        _env_nested_delimiter: str | None = None,
+        _env_nested_max_split: int | None = None,
+        _env_parse_none_str: str | None = None,
+        _env_parse_enums: bool | None = None,
+        _cli_prog_name: str | None = None,
+        _cli_parse_args: bool | list[str] | tuple[str, ...] | None = None,
+        _cli_settings_source: CliSettingsSource[Any] | None = None,
+        _cli_parse_none_str: str | None = None,
+        _cli_hide_none_type: bool | None = None,
+        _cli_avoid_json: bool | None = None,
+        _cli_enforce_required: bool | None = None,
+        _cli_use_class_docs_for_groups: bool | None = None,
+        _cli_show_env_vars: bool | None = None,
+        _cli_exit_on_error: bool | None = None,
+        _cli_prefix: str | None = None,
+        _cli_flag_prefix_char: str | None = None,
+        _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None,
+        _cli_ignore_unknown_args: bool | None = None,
+        _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None,
+        _cli_shortcuts: Mapping[str, str | list[str]] | None = None,
+        _secrets_dir: PathType | None = None,
+        _build_sources: tuple[tuple[PydanticBaseSettingsSource, ...], dict[str, Any]] | None = None,
+        **values: Any,
+    ) -> None:
+        sources, init_kwargs = (
+            _build_sources
+            if _build_sources is not None
+            else __pydantic_self__.__class__._settings_init_sources(
+                _case_sensitive=_case_sensitive,
+                _nested_model_default_partial_update=_nested_model_default_partial_update,
+                _env_prefix=_env_prefix,
+                _env_prefix_target=_env_prefix_target,
+                _env_file=_env_file,
+                _env_file_encoding=_env_file_encoding,
+                _env_ignore_empty=_env_ignore_empty,
+                _env_nested_delimiter=_env_nested_delimiter,
+                _env_nested_max_split=_env_nested_max_split,
+                _env_parse_none_str=_env_parse_none_str,
+                _env_parse_enums=_env_parse_enums,
+                _cli_prog_name=_cli_prog_name,
+                _cli_parse_args=_cli_parse_args,
+                _cli_settings_source=_cli_settings_source,
+                _cli_parse_none_str=_cli_parse_none_str,
+                _cli_hide_none_type=_cli_hide_none_type,
+                _cli_avoid_json=_cli_avoid_json,
+                _cli_enforce_required=_cli_enforce_required,
+                _cli_use_class_docs_for_groups=_cli_use_class_docs_for_groups,
+                _cli_show_env_vars=_cli_show_env_vars,
+                _cli_exit_on_error=_cli_exit_on_error,
+                _cli_prefix=_cli_prefix,
+                _cli_flag_prefix_char=_cli_flag_prefix_char,
+                _cli_implicit_flags=_cli_implicit_flags,
+                _cli_ignore_unknown_args=_cli_ignore_unknown_args,
+                _cli_kebab_case=_cli_kebab_case,
+                _cli_shortcuts=_cli_shortcuts,
+                _secrets_dir=_secrets_dir,
+                _init_kwargs=values,
+            )
+        )
+
+>       super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for Configuracion
+E       ids_adicionales_telegram
+E         Input should be a valid tuple [type=tuple_type, input_value='[]', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/tuple_type
+
+/VMQEMU/proyecto-seguridad-hernes/.venv/lib/python3.12/site-packages/pydantic_settings/main.py:262: ValidationError
+----------------------------- Captured stdout call -----------------------------
+Se generarán contraseñas aleatorias de MariaDB y un .env privado.
+Hermes y su base de datos se ejecutan en este servidor, con tus propias credenciales.
+Usa los dos tokens de la misma aplicación, instalada en tu espacio de trabajo con Socket Mode habilitado. Consulta infraestructura/manifiesto_slack.ejemplo.yaml.
+____________ test_configuracion_invalida_no_reemplaza_env_existente ____________
+
+entorno_asistente = PosixPath('/VMQEMU/python/tmp/pytest-of-carlos-daniel/pytest-0/test_configuracion_invalida_no0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79858de10740>
+
+    def test_configuracion_invalida_no_reemplaza_env_existente(entorno_asistente, monkeypatch):
+        responder(monkeypatch, ["n", "n", "n", "n"])
+>       asistente.configurar()
+
+/VMQEMU/proyecto-seguridad-hernes/pruebas/unitarias/test_instalador.py:115:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/VMQEMU/proyecto-seguridad-hernes/aplicacion/comandos/configurar_instalacion.py:118: in configurar
+    configuracion = Configuracion(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+__pydantic_self__ = Configuracion(), _case_sensitive = None
+_nested_model_default_partial_update = None, _env_prefix = None
+_env_prefix_target = None, _env_file = None, _env_file_encoding = None
+_env_ignore_empty = None, _env_nested_delimiter = None
+_env_nested_max_split = None, _env_parse_none_str = None
+_env_parse_enums = None, _cli_prog_name = None, _cli_parse_args = None
+_cli_settings_source = None, _cli_parse_none_str = None
+_cli_hide_none_type = None, _cli_avoid_json = None, _cli_enforce_required = None
+_cli_use_class_docs_for_groups = None, _cli_show_env_vars = None
+_cli_exit_on_error = None, _cli_prefix = None, _cli_flag_prefix_char = None
+_cli_implicit_flags = None, _cli_ignore_unknown_args = None
+_cli_kebab_case = None, _cli_shortcuts = None, _secrets_dir = None
+_build_sources = None
+values = {'entorno': 'produccion', 'host_api': '127.0.0.1', 'puerto_api': '8000', 'nivel_log': 'INFO', ...}
+
+    def __init__(
+        __pydantic_self__,
+        _case_sensitive: bool | None = None,
+        _nested_model_default_partial_update: bool | None = None,
+        _env_prefix: str | None = None,
+        _env_prefix_target: EnvPrefixTarget | None = None,
+        _env_file: DotenvType | None = ENV_FILE_SENTINEL,
+        _env_file_encoding: str | None = None,
+        _env_ignore_empty: bool | None = None,
+        _env_nested_delimiter: str | None = None,
+        _env_nested_max_split: int | None = None,
+        _env_parse_none_str: str | None = None,
+        _env_parse_enums: bool | None = None,
+        _cli_prog_name: str | None = None,
+        _cli_parse_args: bool | list[str] | tuple[str, ...] | None = None,
+        _cli_settings_source: CliSettingsSource[Any] | None = None,
+        _cli_parse_none_str: str | None = None,
+        _cli_hide_none_type: bool | None = None,
+        _cli_avoid_json: bool | None = None,
+        _cli_enforce_required: bool | None = None,
+        _cli_use_class_docs_for_groups: bool | None = None,
+        _cli_show_env_vars: bool | None = None,
+        _cli_exit_on_error: bool | None = None,
+        _cli_prefix: str | None = None,
+        _cli_flag_prefix_char: str | None = None,
+        _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None,
+        _cli_ignore_unknown_args: bool | None = None,
+        _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None,
+        _cli_shortcuts: Mapping[str, str | list[str]] | None = None,
+        _secrets_dir: PathType | None = None,
+        _build_sources: tuple[tuple[PydanticBaseSettingsSource, ...], dict[str, Any]] | None = None,
+        **values: Any,
+    ) -> None:
+        sources, init_kwargs = (
+            _build_sources
+            if _build_sources is not None
+            else __pydantic_self__.__class__._settings_init_sources(
+                _case_sensitive=_case_sensitive,
+                _nested_model_default_partial_update=_nested_model_default_partial_update,
+                _env_prefix=_env_prefix,
+                _env_prefix_target=_env_prefix_target,
+                _env_file=_env_file,
+                _env_file_encoding=_env_file_encoding,
+                _env_ignore_empty=_env_ignore_empty,
+                _env_nested_delimiter=_env_nested_delimiter,
+                _env_nested_max_split=_env_nested_max_split,
+                _env_parse_none_str=_env_parse_none_str,
+                _env_parse_enums=_env_parse_enums,
+                _cli_prog_name=_cli_prog_name,
+                _cli_parse_args=_cli_parse_args,
+                _cli_settings_source=_cli_settings_source,
+                _cli_parse_none_str=_cli_parse_none_str,
+                _cli_hide_none_type=_cli_hide_none_type,
+                _cli_avoid_json=_cli_avoid_json,
+                _cli_enforce_required=_cli_enforce_required,
+                _cli_use_class_docs_for_groups=_cli_use_class_docs_for_groups,
+                _cli_show_env_vars=_cli_show_env_vars,
+                _cli_exit_on_error=_cli_exit_on_error,
+                _cli_prefix=_cli_prefix,
+                _cli_flag_prefix_char=_cli_flag_prefix_char,
+                _cli_implicit_flags=_cli_implicit_flags,
+                _cli_ignore_unknown_args=_cli_ignore_unknown_args,
+                _cli_kebab_case=_cli_kebab_case,
+                _cli_shortcuts=_cli_shortcuts,
+                _secrets_dir=_secrets_dir,
+                _init_kwargs=values,
+            )
+        )
+
+>       super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for Configuracion
+E       ids_adicionales_telegram
+E         Input should be a valid tuple [type=tuple_type, input_value='[]', input_type=str]
+E           For further information visit https://errors.pydantic.dev/2.13/v/tuple_type
+
+/VMQEMU/proyecto-seguridad-hernes/.venv/lib/python3.12/site-packages/pydantic_settings/main.py:262: ValidationError
+----------------------------- Captured stdout call -----------------------------
+Se generarán contraseñas aleatorias de MariaDB y un .env privado.
+Hermes y su base de datos se ejecutan en este servidor, con tus propias credenciales.
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                                     Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------------------------------
+aplicacion/acciones/registro.py                            117      4     16      4    94%   123, 130, 133, 152
+aplicacion/adaptadores/comandos_ssh.py                      14      5      2      0    56%   15-22
+aplicacion/adaptadores/diagnostico.py                       49     10     24      8    75%   28-29, 37, 39, 42, 48, 51, 61, 65, 71
+aplicacion/adaptadores/linux.py                            129     11     50      8    88%   173-212, 436, 447, 477, 503, 515, 540, 548-550
+aplicacion/adaptadores/operaciones.py                       73      5     12      5    88%   36, 59, 65, 126, 130
+aplicacion/adaptadores/recursos/operaciones_linux.py       119     98     44      1    13%   14, 22-86, 117-126, 130-166, 170-197, 204-217, 221
+aplicacion/adaptadores/servicios.py                         48      7     28      5    82%   68, 71, 77, 86, 93-96
+aplicacion/adaptadores/usuarios.py                          77     12     38     12    77%   102, 116, 119, 120->90, 123, 135, 144, 150-152, 172, 174, 177
+aplicacion/adaptadores/windows.py                          136     11     48     10    88%   358, 464, 486, 506, 517, 519, 527, 531, 538-540
+aplicacion/base_datos.py                                    13      4      0      0    69%   45-48
+aplicacion/comandos/campana.py                              37     37     14      0     0%   3-57
+aplicacion/comandos/configurar_instalacion.py              192     51     78     12    69%   42, 73->81, 74->73, 106->113, 126-138, 174, 196, 216, 263-264, 296, 307->316, 316->325, 333-382, 386
+aplicacion/comandos/crear_administrador.py                  51     36      8      1    27%   22-72, 78-84, 88
+aplicacion/comandos/desvincular_usuario_slack.py            27     27      2      0     0%   3-46
+aplicacion/comandos/desvincular_usuario_telegram.py         27     27      2      0     0%   3-46
+aplicacion/comandos/estudios.py                            258    103    116     25    58%   158-167, 198-225, 231-259, 264, 266, 268, 270-287, 291, 297-298, 313-315, 325->377, 328, 343-347, 357, 364, 366, 374, 381-397, 403, 415, 419, 422-437, 442, 479, 487, 493, 522-538, 542
+aplicacion/comandos/exportar_logs.py                       191    191     56      0     0%   3-605
+aplicacion/comandos/hermes.py                              136     50     38      5    58%   29, 116-117, 134, 152-170, 174-183, 187-194, 198-209, 213-241, 245
+aplicacion/comandos/registrar_servidor.py                   97     97     20      0     0%   3-164
+aplicacion/comandos/vincular_usuario_slack.py               32     21      2      1    35%   16-34, 45-61, 67-80, 84
+aplicacion/comandos/vincular_usuario_telegram.py            36     14      4      2    60%   17-31, 56, 64-76, 80
+aplicacion/conexiones/credenciales.py                       52      9     22      7    78%   37, 41, 53, 59, 63-64, 71, 75, 83
+aplicacion/conexiones/errores.py                            23      4      0      0    83%   25, 36, 58, 69
+aplicacion/conexiones/transporte_ssh.py                    333    288     90      0    11%   49-52, 55-64, 76-82, 85-86, 94, 99-100, 110-185, 190-194, 204-224, 236-273, 286-332, 342-371, 379-383, 391-399, 406-418, 423-431, 438-459, 466-470, 477-485, 494-546, 549-571, 580
+aplicacion/configuracion.py                                117      5     24      5    93%   107, 115, 117, 119, 155
+aplicacion/configuracion_local.py                           26      3      8      3    82%   13, 41, 43
+aplicacion/dependencias.py                                   8      2      0      0    75%   13-14
+aplicacion/errores.py                                       95     15      2      1    84%   50, 97, 108, 141, 152, 177, 188, 202, 213, 224, 235, 261, 268-276, 303
+aplicacion/esquemas/acceso.py                               39      4      2      0    85%   24-27
+aplicacion/esquemas/archivos.py                             43      3      2      0    89%   21-23
+aplicacion/esquemas/despliegues.py                         119     11     12      0    87%   20-25, 51, 90-92, 97
+aplicacion/esquemas/estudios.py                            171      3     26      3    97%   124, 126, 128
+aplicacion/esquemas/inventario.py                          130     20     16      1    77%   79, 108-110, 115-117, 122-124, 129-131, 136-138, 178, 194-196
+aplicacion/esquemas/tareas.py                               72      1     12      2    96%   36, 52->56
+aplicacion/interfaces/formateo_usuarios.py                  44      5     18      5    84%   16, 22-23, 26->28, 47, 52
+aplicacion/interfaces/operaciones.py                        67     34     44      9    41%   10, 26-33, 56, 64, 66-68, 75-81, 86-102, 107-112, 118, 122, 131-144
+aplicacion/interfaces/registro_servidores.py                30      6     10      5    72%   25, 40, 43, 45, 47, 50
+aplicacion/interfaces/slack/__main__.py                     33     33      4      0     0%   3-56
+aplicacion/interfaces/slack/bot.py                         676    237    222     62    64%   141-143, 163, 170, 175, 181, 186, 191, 201-206, 208, 218, 220, 237-241, 260, 294-295, 298-299, 324, 328, 334, 336, 347-350, 365, 377-383, 387-392, 414, 416, 438, 440, 471-491, 512-515, 517-518, 526-530, 549-552, 554-555, 557-560, 568-572, 592-596, 598-599, 618-621, 628-632, 667-671, 683-690, 718-722, 725, 733-735, 796-813, 824, 838, 846-861, 879-881, 883-884, 886-887, 896-898, 909-924, 937-938, 945-947, 966-967, 975-977, 991-1003, 1014-1057, 1066-1072, 1087-1090, 1105-1113, 1135-1144, 1169-1173, 1208-1212, 1252-1253, 1271, 1277, 1284, 1302, 1319, 1323, 1325, 1338-1339, 1354-1358, 1379-1380, 1404-1409, 1464-1465, 1469-1470, 1473, 1488-1495, 1497-1498, 1526-1532, 1547, 1560
+aplicacion/interfaces/telegram/__main__.py                  25     25      4      0     0%   3-44
+aplicacion/interfaces/telegram/bot.py                     1119    307    360    101    69%   134-135, 297-298, 303-305, 310-316, 328->exit, 335, 369-370, 374->exit, 380, 384, 399->exit, 402-403, 404->exit, 417-425, 429, 494, 516, 522->538, 555, 580, 583-587, 589-590, 609, 621, 639-652, 664, 674, 677, 685-686, 697, 698->701, 703, 715-716, 718-719, 725-727, 740-763, 804, 808-812, 824, 827-828, 834-838, 867, 870-871, 875-879, 882, 900, 909-913, 916-920, 926-927, 931-935, 951, 954-958, 960-961, 980, 982-989, 996-999, 1014-1018, 1040-1044, 1077, 1095-1099, 1118, 1136, 1145-1148, 1151-1154, 1176-1183, 1208, 1225-1229, 1232, 1249-1253, 1288-1292, 1345, 1349, 1357-1358, 1360-1361, 1386-1392, 1408-1410, 1428-1429, 1432, 1439-1440, 1457-1459, 1474-1475, 1478, 1485-1486, 1496-1510, 1521, 1532-1534, 1548-1562, 1567-1609, 1616, 1635, 1638-1642, 1664-1676, 1717, 1723, 1727, 1729, 1740-1741, 1756, 1794, 1842, 1853-1856, 1869, 1881-1887, 1892, 1896-1900, 1942, 1953-1957, 1986-1990, 2025->2022, 2027->2022, 2053->2055, 2071-2074, 2076-2078, 2096-2098, 2130-2134, 2140, 2145-2146, 2168, 2196-2205, 2215-2216, 2258-2263, 2296-2301, 2346-2347, 2349-2354, 2423, 2426-2427, 2451-2456, 2500->2505, 2586, 2589, 2600-2601, 2623, 2652-2653, 2658, 2672
+aplicacion/interfaces/telegram/ia.py                       194     25     46      9    85%   69-72, 98, 159, 162, 183-185, 188, 226, 246->exit, 261-262, 264-267, 295, 334-336, 356-365, 368-369
+aplicacion/interfaces/telegram/menus.py                     47      3     10      1    93%   31, 70-71
+aplicacion/modelos/monitoreo.py                             71      1      0      0    99%   84
+aplicacion/modelos/servidor.py                              29      1      0      0    97%   83
+aplicacion/monitoreo/__main__.py                            42     42      6      0     0%   3-75
+aplicacion/monitoreo/evaluador.py                           96     41     22      3    54%   47, 51-52, 68-69, 118, 164->163, 191-214, 223-240, 250-285, 294-304
+aplicacion/monitoreo/motor.py                               57     32      4      0    41%   50-59, 77-87, 105-119, 130-173
+aplicacion/monitoreo/notificaciones.py                     150     70     46      4    48%   59->62, 68-70, 87-88, 95, 98-99, 106, 138, 142, 154-205, 217-225, 237-264, 282-299, 309-344, 352-356
+aplicacion/monitoreo/sondeador.py                           68     11      8      0    78%   105-117, 127-133, 137-138
+aplicacion/principal.py                                     63      4      0      0    94%   44-52
+aplicacion/recursos/laboratorio_estudios/backend.py         52     52     14      0     0%   3-63
+aplicacion/recursos/laboratorio_estudios/preparar.py        59     16     12      1    65%   164-176, 180-183
+aplicacion/recursos/laboratorio_estudios/verificar.py       67      5     22      4    90%   62, 66, 104->exit, 123-125
+aplicacion/rutas/acceso.py                                  39     14      0      0    64%   37-42, 58-64, 77-84, 94-95, 105-106, 122-129, 145-152
+aplicacion/rutas/acciones.py                                19      3      0      0    84%   31, 48, 73
+aplicacion/rutas/archivos.py                                63     33     12      0    40%   40-41, 56-59, 74-77, 88, 107-118, 140-165
+aplicacion/rutas/auditoria.py                               13      2      0      0    85%   29-34
+aplicacion/rutas/conexiones.py                              13      1      0      0    92%   33
+aplicacion/rutas/despliegues.py                             45     15      0      0    67%   42-43, 53-56, 70-71, 81-84, 97, 116-122, 137-146, 161-171
+aplicacion/rutas/inventario.py                              65     28      4      0    54%   43-48, 64-70, 81-82, 95-102, 115-123, 135-140, 156-157, 168-169, 182-189, 202-210, 226-233, 249-256
+aplicacion/rutas/monitoreo.py                               28      5      0      0    82%   51, 71, 90, 106, 125
+aplicacion/rutas/tareas.py                                  30      7      2      0    72%   45, 62, 76, 90, 109-111
+aplicacion/seguridad/autenticacion.py                       46     20     10      0    50%   32-66, 109-115
+aplicacion/seguridad/contrasenas.py                          9      1      0      0    89%   24
+aplicacion/seguridad/limite_autenticacion.py                27      1     10      1    95%   33
+aplicacion/seguridad/rutas_remotas.py                       55      5     30      5    88%   30, 37, 41, 62, 79
+aplicacion/servicios/auditoria.py                           24      2      4      1    89%   44-45
+aplicacion/servicios/campana_estudios.py                   160     20     50     13    84%   25, 34, 36, 88, 90, 92, 114, 233, 237, 243->251, 249, 251->253, 256, 263-272
+aplicacion/servicios/catalogo_kiro.py                       43      9     18      8    69%   39, 42, 45, 47-55, 75->74, 77->74, 79
+aplicacion/servicios/cliente_api.py                         70     12     18      4    82%   56, 99, 105-111, 113, 117-118
+aplicacion/servicios/cliente_sesion_ia.py                   46      5     10      4    84%   20, 23, 26, 47, 58
+aplicacion/servicios/codex_local.py                         80      9     24      5    87%   42, 52, 66, 70, 75, 77-78, 150, 157
+aplicacion/servicios/consulta_auditoria.py                   6      2      0      0    67%   17-26
+aplicacion/servicios/estudios/agente.py                    167     17     44      9    87%   139->330, 152-156, 190->192, 214->220, 244, 248, 269, 282-283, 313-317, 319, 326-329, 332, 341
+aplicacion/servicios/estudios/archivos.py                   38      0      2      1    98%   49->exit
+aplicacion/servicios/estudios/catalogo.py                   17      1      6      1    91%   217
+aplicacion/servicios/estudios/diagnostico.py                33     33      4      0     0%   3-74
+aplicacion/servicios/estudios/ejecucion.py                  92      5     18      1    95%   127, 138-139, 149-150
+aplicacion/servicios/estudios/informes.py                   86     16     24      4    78%   28-40, 56-59, 84, 237-239
+aplicacion/servicios/estudios/laboratorio.py               166     45     38      7    68%   55, 61-89, 145-147, 152, 175-176, 179-192, 254-255, 280-295, 305->307, 307->310, 397
+aplicacion/servicios/estudios/modelos.py                   499    247    228     27    48%   59, 153, 220, 287-301, 321-322, 333, 337-340, 342, 350, 417-429, 437-438, 439->434, 457, 461, 486, 488, 490, 496-503, 528-531, 553-566, 568-578, 584, 590->581, 593-595, 598-603, 605, 618, 621, 655, 658, 679, 690, 699-707, 714-791, 808-1100
+aplicacion/servicios/estudios/planificacion.py              37      1     10      1    96%   23
+aplicacion/servicios/estudios/preparacion.py                37     28      8      0    20%   12-17, 46-83
+aplicacion/servicios/estudios/puente_mcp.py                 41     41     18      0     0%   3-84
+aplicacion/servicios/gestor_acceso.py                       82     61     22      0    20%   23, 29-32, 43-46, 58-95, 107-132, 138-139, 145, 157-175, 187-214
+aplicacion/servicios/gestor_acciones.py                     55     21      8      3    59%   46, 119-129, 133-144, 168-229
+aplicacion/servicios/gestor_acciones_multiples.py           98     65     20      0    28%   67-113, 120-128, 140-152, 161, 184-264, 285-338
+aplicacion/servicios/gestor_alta_servidores.py             190    120     34      7    37%   93-94, 96, 99-101, 116, 120, 134, 136-137, 148-159, 169-180, 187-207, 213-232, 238-261, 274-330, 336, 353-378
+aplicacion/servicios/gestor_archivos.py                    105     78     12      0    23%   47-53, 65-92, 104-122, 131-141, 155, 180-217, 240-279, 296-338, 355-366
+aplicacion/servicios/gestor_conexiones.py                   36     17      4      1    50%   30-32, 44-81
+aplicacion/servicios/gestor_configuracion_monitoreo.py      65     47     14      0    23%   37-45, 61-111, 117-129, 154-187, 209-214
+aplicacion/servicios/gestor_despliegues.py                 277    236     66      0    12%   56-59, 65-71, 82-109, 113, 127-137, 143-150, 161-202, 213-233, 242-254, 264-281, 290-305, 315-324, 338-356, 369, 394-556, 572-690, 701-767
+aplicacion/servicios/gestor_identidades_mensajeria.py       98     75     28      1    21%   36-63, 74-134, 143-165, 179, 192-252, 261-283
+aplicacion/servicios/gestor_inventario.py                  105     80     18      0    20%   27-35, 47-51, 64-83, 95-114, 125-137, 143-151, 162-169, 180-198, 210-228, 239-251, 263-279, 291-309
+aplicacion/servicios/gestor_mensajeria.py                  230    158     12      0    30%   126, 136-148, 157-161, 175-188, 198-211, 221-250, 260-268, 274-275, 283-287, 296-309, 318-333, 343-358, 373, 394-397, 419-444, 455-483, 494-498, 517-521, 541-545, 564-575, 588-594, 610-618, 629-644, 655-663, 671-682, 693-707
+aplicacion/servicios/gestor_slack.py                         8      1      0      0    88%   20
+aplicacion/servicios/gestor_tareas.py                       71     49     16      0    25%   32, 44-118, 125-128, 138-142, 152-160, 171-197
+aplicacion/servicios/gestor_telegram.py                     31      5      4      0    80%   51-71
+aplicacion/servicios/ia_local.py                           169      9     62      8    93%   129, 166, 169, 186, 193, 195, 238, 242, 263
+aplicacion/servicios/persistencia.py                         9      5      0      0    44%   15-19
+aplicacion/servicios/procesos_ia.py                         20      5      0      0    75%   22-24, 27-28
+aplicacion/servicios/sesion_ia.py                          174     51     40      7    64%   54-57, 127-133, 138->141, 143, 150->exit, 161, 180-187, 194, 197-198, 208, 218-299
+aplicacion/tareas/__main__.py                               45     45      6      0     0%   3-79
+aplicacion/tareas/motor.py                                 139     90     26      0    30%   71, 75-85, 94-117, 126-199, 203-212, 216, 245-279, 291-345, 356-397
+aplicacion/tareas/notificaciones.py                         62     38      8      0    34%   33-36, 50-73, 92-109, 119-151
+----------------------------------------------------------------------------------------------------
+TOTAL                                                    10884   4023   2674    444    60%
+
+46 files skipped due to complete coverage.
+=========================== short test summary info ============================
+FAILED pruebas/unitarias/test_instalador.py::test_genera_secretos_privados_y_conserva_configuracion_al_repetir
+FAILED pruebas/unitarias/test_instalador.py::test_token_no_se_imprime_y_se_reintenta_formato_invalido
+FAILED pruebas/unitarias/test_instalador.py::test_configura_credenciales_propias_de_ambos_canales
+FAILED pruebas/unitarias/test_instalador.py::test_configuracion_invalida_no_reemplaza_env_existente
+================ 4 failed, 487 passed, 26 deselected in 32.89s =================
+
+Código de salida: 1

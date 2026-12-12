@@ -1,0 +1,4 @@
+$ .venv/bin/ruff format --check aplicacion migraciones pruebas
+207 files already formatted
+
+Código de salida: 0

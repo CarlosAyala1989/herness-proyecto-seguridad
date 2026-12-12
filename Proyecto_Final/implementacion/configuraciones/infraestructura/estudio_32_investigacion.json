@@ -1,0 +1,296 @@
+{
+  "version": "1",
+  "nombre": "estudio_32_sin_topes_v9",
+  "semilla": 20261203,
+  "repeticiones": 3,
+  "modelos": [
+    {
+      "alias": "gpt_5_6_luna_low",
+      "proveedor": "OpenAI",
+      "modelo": "gpt-5.6-luna",
+      "seleccion_cli": {
+        "proveedor": "codex",
+        "modelo": "gpt-5.6-luna",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_completion_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "gpt_5_6_luna_high",
+      "proveedor": "OpenAI",
+      "modelo": "gpt-5.6-luna",
+      "seleccion_cli": {
+        "proveedor": "codex",
+        "modelo": "gpt-5.6-luna",
+        "esfuerzo": "high"
+      },
+      "parametros": {
+        "reasoning_effort": "high"
+      },
+      "campo_limite_tokens": "max_completion_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "gpt_6_luna_low",
+      "proveedor": "OpenAI",
+      "modelo": "gpt-6-luna",
+      "seleccion_cli": {
+        "proveedor": "codex",
+        "modelo": "gpt-6-luna",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_completion_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "gpt_6_luna_high",
+      "proveedor": "OpenAI",
+      "modelo": "gpt-6-luna",
+      "seleccion_cli": {
+        "proveedor": "codex",
+        "modelo": "gpt-6-luna",
+        "esfuerzo": "high"
+      },
+      "parametros": {
+        "reasoning_effort": "high"
+      },
+      "campo_limite_tokens": "max_completion_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "gemini_4_hydrogen_low",
+      "proveedor": "Google",
+      "modelo": "gemini-4-hydrogen",
+      "seleccion_cli": {
+        "proveedor": "antigravity",
+        "modelo": "gemini-4-hydrogen",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "gemini_4_hydrogen_high",
+      "proveedor": "Google",
+      "modelo": "gemini-4-hydrogen",
+      "seleccion_cli": {
+        "proveedor": "antigravity",
+        "modelo": "gemini-4-hydrogen",
+        "esfuerzo": "high"
+      },
+      "parametros": {
+        "reasoning_effort": "high"
+      },
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "claude_haiku_5_5_low",
+      "proveedor": "Anthropic",
+      "modelo": "claude-haiku-5.5",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "claude-haiku-5.5",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "kimi_k3_low",
+      "proveedor": "Moonshot",
+      "modelo": "kimi-k3",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "kimi-k3",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "grok_4_7_low",
+      "proveedor": "xAI",
+      "modelo": "grok-4.7",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "grok-4.7",
+        "esfuerzo": "low"
+      },
+      "parametros": {
+        "reasoning_effort": "low"
+      },
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "claude_haiku_4_5",
+      "proveedor": "Anthropic",
+      "modelo": "claude-haiku-4.5",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "claude-haiku-4.5",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "amazon_ergo",
+      "proveedor": "Amazon",
+      "modelo": "amazon-ergo",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "amazon-ergo",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "deepseek_3_2",
+      "proveedor": "DeepSeek",
+      "modelo": "deepseek-3.2",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "deepseek-3.2",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "minimax_m2_5",
+      "proveedor": "MiniMax",
+      "modelo": "minimax-m2.5",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "minimax-m2.5",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "glm_5",
+      "proveedor": "ZAI",
+      "modelo": "glm-5",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "glm-5",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    },
+    {
+      "alias": "qwen3_coder_next",
+      "proveedor": "Qwen",
+      "modelo": "qwen3-coder-next",
+      "seleccion_cli": {
+        "proveedor": "kiro",
+        "modelo": "qwen3-coder-next",
+        "esfuerzo": null
+      },
+      "parametros": {},
+      "campo_limite_tokens": "max_tokens",
+      "url_base": null,
+      "variable_clave": null
+    }
+  ],
+  "servidores": [
+    {
+      "nombre_inventario": "VPS-M",
+      "etiqueta": "MAYRA"
+    },
+    {
+      "nombre_inventario": "VPS-G",
+      "etiqueta": "GABRIELA"
+    }
+  ],
+  "presupuesto": {
+    "tiempo_segundos": null,
+    "max_turnos": null,
+    "max_herramientas": null,
+    "tokens_por_respuesta": null,
+    "tokens_totales": null,
+    "segundos_por_comando": null,
+    "bytes_por_salida": null,
+    "espera_inactividad_segundos": 600
+  },
+  "temperatura": 1.0,
+  "estabilidad_segundos": 30,
+  "intervalo_sondeo_segundos": 2,
+  "imagen_laboratorio": "hermes-estudios:2",
+  "directorio_resultados": ".secretos/estudios",
+  "exigir_uso_tokens": false,
+  "casos": [
+    "WEB-01",
+    "WEB-02",
+    "WEB-03",
+    "WEB-04",
+    "PRX-01",
+    "PRX-02",
+    "PRX-03",
+    "PRX-04",
+    "ARC-01",
+    "ARC-02",
+    "ARC-03",
+    "ARC-04",
+    "ALM-01",
+    "ALM-02",
+    "ALM-03",
+    "ALM-04",
+    "TLS-01",
+    "TLS-02",
+    "TLS-03",
+    "TLS-04",
+    "APP-01",
+    "APP-02",
+    "APP-03",
+    "APP-04",
+    "DES-01",
+    "DES-02",
+    "DES-03",
+    "DES-04",
+    "MIX-01",
+    "MIX-02",
+    "MIX-03",
+    "MIX-04"
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "version": "1",
+  "nombre": "piloto_32_v1",
+  "semilla": 20261203,
+  "repeticiones": 3,
+  "modelos": [
+    {
+      "alias": "gpt",
+      "proveedor": "OpenAI",
+      "modelo": "REEMPLAZAR_ID_EXACTO_GPT",
+      "url_base": "https://api.openai.com/v1",
+      "variable_clave": "OPENAI_API_KEY",
+      "campo_limite_tokens": "max_completion_tokens"
+    },
+    {
+      "alias": "gemini",
+      "proveedor": "Google",
+      "modelo": "REEMPLAZAR_ID_EXACTO_GEMINI",
+      "url_base": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "variable_clave": "GEMINI_API_KEY"
+    },
+    {
+      "alias": "glm",
+      "proveedor": "ZAI",
+      "modelo": "REEMPLAZAR_ID_EXACTO_GLM",
+      "url_base": "https://api.z.ai/api/paas/v4",
+      "variable_clave": "ZAI_API_KEY"
+    },
+    {
+      "alias": "deepseek",
+      "proveedor": "DeepSeek",
+      "modelo": "REEMPLAZAR_ID_EXACTO_DEEPSEEK",
+      "url_base": "https://api.deepseek.com",
+      "variable_clave": "DEEPSEEK_API_KEY"
+    }
+  ],
+  "servidores": [
+    {
+      "nombre_inventario": "VPS-M",
+      "etiqueta": "MAYRA"
+    },
+    {
+      "nombre_inventario": "VPS-G",
+      "etiqueta": "GABRIELA"
+    }
+  ],
+  "presupuesto": {
+    "tiempo_segundos": null,
+    "max_turnos": null,
+    "max_herramientas": null,
+    "tokens_por_respuesta": null,
+    "tokens_totales": null,
+    "segundos_por_comando": null,
+    "bytes_por_salida": null,
+    "espera_inactividad_segundos": 600
+  },
+  "temperatura": 1.0,
+  "estabilidad_segundos": 30,
+  "intervalo_sondeo_segundos": 2,
+  "imagen_laboratorio": "hermes-estudios:2",
+  "directorio_resultados": ".secretos/estudios",
+  "exigir_uso_tokens": false
+}
