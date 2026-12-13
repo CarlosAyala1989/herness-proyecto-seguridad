@@ -64,7 +64,7 @@ completa sobre Windows Server ni sobre todos los canales externos.
 - Sebastian Nicolas Fuentes Avalos
 - Gabriela Luzkalid Gutierrez Mamani
 - Ahmed Akhtar Hasan Oviedo
-- Mayra Fernando Chire Ramos
+- Mayra Fernanda Chire Ramos
 
 [Repositorio del proyecto](https://github.com/CarlosAyala1989/herness-proyecto-seguridad)
 · [Sitio web](https://carlosayala1989.github.io/herness-proyecto-seguridad/)
