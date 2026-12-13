@@ -29,6 +29,15 @@
         "rule": "overused-font",
         "value": "montserrat",
         "createdAt": "2026-12-10T19:22:36.755Z"
+      },
+      {
+        "rule": "aphoristic-cadence",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-13T02:42:22.606Z",
+        "reason": "Agent: las negaciones delimitan evidencia disponible y validez de las métricas experimentales; no son eslóganes ni contrastes publicitarios."
       }
     ]
   }
