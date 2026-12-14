@@ -1,5 +1,9 @@
 # Integración con Slack
 
+Para usar la instalación ya conectada, consulta la
+[guía de uso de Slack](uso_slack.md), con el acceso directo al bot, los comandos
+y el control del servicio local.
+
 Slack es una segunda interfaz del backend común de Hermes. Usa Slack Bolt
 asíncrono mediante Socket Mode: el proceso abre una conexión saliente con
 Slack y no publica un webhook, dominio ni puerto adicional. El canal interpreta
@@ -204,9 +208,12 @@ Utiliza únicamente la unidad de laboratorio descrita en `servicios.md`.
 - [Confirmación de solicitudes](https://docs.slack.dev/tools/bolt-python/concepts/acknowledge/)
 - [Comprobación de identidad del token](https://docs.slack.dev/reference/methods/auth.test/)
 
-La conversación y la entrega reales quedan pendientes de los tokens del
-laboratorio; la autorización y el rechazo entre espacios se prueban con
-clientes simulados.
+El 14 de diciembre de 2026 se validaron la autenticación, Socket Mode, la
+denegación previa a la vinculación y los comandos reales de ayuda e inventario.
+También se seleccionó VPS-G y se consultaron su identidad y diagnóstico desde Slack.
+El alcance de esta comprobación está en la [guía de uso](uso_slack.md).
+El rechazo entre espacios y otros comportamientos siguen cubiertos por pruebas
+con clientes simulados.
 
 ## Capacidad y operaciones para agentes
 

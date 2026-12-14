@@ -279,6 +279,8 @@ La matriz de pruebas operativas y sus límites están en
 [`verificacion_comandos_2026_10_19.md`](documentacion/verificacion_comandos_2026_10_19.md).
 La creación, vinculación y uso de la aplicación Slack se explica en
 [`documentacion/slack.md`](documentacion/slack.md).
+La [guía de uso de Slack](documentacion/uso_slack.md) incluye el acceso al bot
+configurado y los comandos para controlar el servicio local.
 La obtención y normalización de métricas se detalla en
 [`documentacion/diagnostico.md`](documentacion/diagnostico.md).
 La preparación de cuentas y administración de servicios se explica en
