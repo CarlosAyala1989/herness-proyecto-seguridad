@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import json
 import re
 import secrets
 import sys
@@ -118,7 +119,11 @@ def configurar(ruta: Path = Path(".env"), ejemplo: Path = Path(".env.ejemplo")) 
     configuracion = Configuracion(
         _env_file=None,
         **{
-            nombre.removeprefix("HERMES_").lower(): valor
+            nombre.removeprefix("HERMES_").lower(): (
+                json.loads(valor)
+                if nombre == "HERMES_IDS_ADICIONALES_TELEGRAM" and valor
+                else valor
+            )
             for nombre, valor in valores.items()
             if nombre.startswith("HERMES_")
         },

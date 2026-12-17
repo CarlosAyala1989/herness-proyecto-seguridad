@@ -46,6 +46,7 @@ from aplicacion.interfaces.registro_servidores import (
     interpretar_registro,
     interpretar_registro_simple,
 )
+from aplicacion.interfaces.slack.ia import EstadoIASlack, InterfazIASlack
 from aplicacion.modelos.enumeraciones import EstadoAlerta, SistemaOperativo
 from aplicacion.servicios.gestor_identidades_mensajeria import (
     construir_identificador_slack,
@@ -55,6 +56,7 @@ from aplicacion.servicios.gestor_slack import GestorSlack
 registrador = logging.getLogger(__name__)
 PATRON_IDENTIFICADOR_SLACK = re.compile(r"^[A-Z][A-Z0-9]{1,31}$")
 LIMITE_TEXTO_COMANDO_SLACK = 500
+LIMITE_TEXTO_IA_SLACK = len("ia ") + 16_000
 LIMITE_MENSAJE_SLACK = 35_000
 MAX_SOLICITUDES_SLACK_POR_MINUTO = 30
 MAX_ESTADOS_SLACK = 5_000
@@ -113,6 +115,7 @@ class EstadoUsuarioSlack:
     seleccion: SeleccionServidores | None = None
     confirmacion: ConfirmacionSlack | ConfirmacionDespliegueSlack | AltaPendiente | None = None
     alta: AltaPendiente | None = None
+    ia: EstadoIASlack = field(default_factory=EstadoIASlack)
     solicitudes_recientes: deque[float] = field(default_factory=deque)
     ultimo_uso: float = field(default_factory=monotonic)
 
@@ -124,16 +127,51 @@ class InterfazSlack(CanalMensajeria):
         self._gestor = gestor
         self._configuracion = configuracion
         self._aplicacion: AsyncApp | None = None
+        self._ia = InterfazIASlack(gestor, configuracion)
         self._estados: dict[str, EstadoUsuarioSlack] = {}
 
+    def crear_aplicacion(self) -> AsyncApp:
+        if not self._configuracion.slack_habilitado or self._configuracion.token_bot_slack is None:
+            raise RuntimeError("La interfaz Slack no está habilitada en la configuración.")
+        aplicacion = AsyncApp(token=self._configuracion.token_bot_slack.get_secret_value())
+        self.registrar(aplicacion)
+        return aplicacion
+
     def registrar(self, aplicacion: AsyncApp) -> None:
-        """Registra un comando y dos acciones interactivas de alcance cerrado."""
+        """Registra un comando y sus acciones interactivas de alcance cerrado."""
 
         self._aplicacion = aplicacion
         aplicacion.command("/hermes")(self.recibir_comando)
         aplicacion.action("hermes_confirmar")(self.resolver_confirmacion)
         aplicacion.action("hermes_cancelar")(self.resolver_confirmacion)
+        aplicacion.action("hermes_ia")(self.elegir_ia)
         aplicacion.error(self.manejar_error)
+
+    async def cerrar(self) -> None:
+        for estado in list(self._estados.values()):
+            if estado.ia.activa:
+                await estado.ia.detener()
+
+    async def elegir_ia(
+        self, ack: ResponderSlack, body: dict[str, Any], respond: ResponderSlack
+    ) -> None:
+        await ack()
+        solicitud = self._extraer_solicitud_accion(body)
+        acciones = body.get("actions") if isinstance(body, dict) else None
+        accion = acciones[0] if isinstance(acciones, list) and len(acciones) == 1 else None
+        if (
+            solicitud is None
+            or not isinstance(accion, dict)
+            or accion.get("action_id") != "hermes_ia"
+        ):
+            await self._responder(respond, "La selección de IA no es válida.")
+            return
+        estado = await self._autorizar(solicitud, respond)
+        if estado is None or not await self._ia.autorizar(solicitud, respond):
+            return
+        opcion = accion.get("selected_option")
+        valor = opcion.get("value") if isinstance(opcion, dict) else None
+        await self._ia.elegir(estado.ia, valor, respond)
 
     async def enviar_mensaje(self, identificador_destino: str, mensaje: str) -> None:
         """Envía una notificación futura mediante el cliente autenticado de Bolt."""
@@ -200,7 +238,9 @@ class InterfazSlack(CanalMensajeria):
         if len(self._estados) >= MAX_ESTADOS_SLACK:
             limite = ahora - TIEMPO_RETENCION_ESTADO_SEGUNDOS
             inactivos = [
-                clave for clave, actual in self._estados.items() if actual.ultimo_uso < limite
+                clave
+                for clave, actual in self._estados.items()
+                if actual.ultimo_uso < limite and not actual.ia.activa
             ]
             for clave in inactivos:
                 self._estados.pop(clave, None)
@@ -267,6 +307,7 @@ class InterfazSlack(CanalMensajeria):
             "Uso: /hermes <subcomando> [parámetros]\n"
             "ayuda · servidores · registrar_servidor · grupos · seleccionar <id> · "
             "seleccionar_grupo <id> · seleccionar_todos · seleccion\n"
+            "ia [modelos|estado|detener|salir|<instrucción>]\n"
             "diagnostico · identidad · proceso <id> · servicio <nombre>\n"
             "iniciar_servicio <nombre> · detener_servicio <nombre> · "
             "reiniciar_servicio <nombre> · usuarios · crear_usuario <cuenta> [nombre]\n"
@@ -294,21 +335,30 @@ class InterfazSlack(CanalMensajeria):
             await self._responder(respond, "La solicitud de Slack no tiene un formato válido.")
             return
         texto = command.get("text", "")
-        if not isinstance(texto, str) or len(texto) > LIMITE_TEXTO_COMANDO_SLACK:
+        if not isinstance(texto, str) or len(texto) > LIMITE_TEXTO_IA_SLACK:
             await self._responder(respond, "El comando supera el tamaño permitido.")
             return
-        partes = texto.strip().split()
+        partes = texto.split(maxsplit=1)
         subcomando = partes[0].lower() if partes else "ayuda"
-        argumentos = partes[1:]
+        resto = partes[1] if len(partes) == 2 else ""
+        if subcomando != "ia" and len(texto) > LIMITE_TEXTO_COMANDO_SLACK:
+            await self._responder(respond, "El comando supera el tamaño permitido.")
+            return
         estado = await self._autorizar(solicitud, respond)
         if estado is None:
             return
-        if subcomando == "clave_servidor":
-            partes_clave = texto.lstrip().split(maxsplit=1)
-            contrasena = partes_clave[1] if len(partes_clave) == 2 else ""
-            await self._recibir_contrasena_ssh(contrasena, solicitud, estado, respond)
+        if subcomando == "ia":
+            if self._aplicacion is None:
+                await self._responder(respond, "La interfaz de Slack no está inicializada.")
+                return
+            await self._ia.comando(
+                resto, solicitud, estado.ia, estado.seleccion, respond, self._aplicacion.client
+            )
             return
-        await self._despachar(subcomando, argumentos, solicitud, estado, respond)
+        if subcomando == "clave_servidor":
+            await self._recibir_contrasena_ssh(resto, solicitud, estado, respond)
+            return
+        await self._despachar(subcomando, resto.split(), solicitud, estado, respond)
 
     async def _despachar(
         self,
@@ -1556,9 +1606,4 @@ def crear_aplicacion_slack(
 ) -> AsyncApp:
     """Construye Bolt asíncrono para usarse exclusivamente mediante Socket Mode."""
 
-    if not configuracion.slack_habilitado or configuracion.token_bot_slack is None:
-        raise RuntimeError("La interfaz Slack no está habilitada en la configuración.")
-    aplicacion = AsyncApp(token=configuracion.token_bot_slack.get_secret_value())
-    interfaz = InterfazSlack(gestor, configuracion)
-    interfaz.registrar(aplicacion)
-    return aplicacion
+    return InterfazSlack(gestor, configuracion).crear_aplicacion()

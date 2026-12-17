@@ -40,7 +40,7 @@ base de datos o iniciar SSH. Además, limita a 30 solicitudes por identidad y
 minuto, conserva como máximo 5 000 estados efímeros y no registra el contenido
 de los mensajes ni los tokens.
 
-Las operaciones sensibles muestran botones `Confirmar` y `Cancelar`. El reto
+Las operaciones manuales sensibles muestran botones `Confirmar` y `Cancelar`. El reto
 aleatorio caduca, solo puede consumirse una vez y está ligado al espacio,
 usuario, acción, parámetros y conjunto exacto de servidores ya autorizados.
 
@@ -121,6 +121,7 @@ Todos los comandos se envían por mensaje directo:
 
 ```text
 /hermes ayuda
+/hermes ia
 /hermes servidores
 /hermes registrar_servidor
 /hermes grupos
@@ -178,6 +179,48 @@ API o Telegram. Slack puede listar aplicaciones, consultar su integridad e
 iniciar un despliegue o una reversión. Las dos mutaciones muestran botones
 caducables de un solo uso y vuelven a comprobar el permiso antes de entrar al
 gestor común. Consulta `despliegues.md` para preparar plantillas y rutas.
+
+## IA en Slack
+
+En un mensaje directo con Hermes, envía `/hermes ia` y selecciona el proveedor,
+el modelo y el esfuerzo si está disponible. Cada menú caduca a los cinco minutos.
+Para probar Codex, elige **Codex CLI → GPT-6-Luna → low** si tu cuenta lo ofrece.
+
+```text
+/hermes ia Cuenta los servidores activos del inventario sin abrir conexiones SSH.
+/hermes ia estado
+/hermes ia modelos
+/hermes ia detener
+/hermes ia salir
+```
+
+El comando requiere un vínculo activo con rol administrador y el identificador
+exacto del propietario en el archivo privado `.env`. Sustituye el ejemplo por
+el equipo y usuario de tu vínculo. Dejar el identificador vacío desactiva la IA
+en Slack sin afectar a Telegram ni a los comandos manuales de Slack.
+
+```dotenv
+HERMES_IA_HABILITADA=true
+HERMES_ID_PROPIETARIO_SLACK=T012ABCDEF:U012ABCDEF
+```
+
+[Prepara los CLI locales](codex_local.md) con el usuario del servicio y reinicia
+el proceso Slack. La aplicación usa el comando, la interactividad y los permisos
+del manifiesto existente. Los mensajes normales no se envían al modelo.
+
+**Alcance de la autorización.** La IA puede usar herramientas del usuario local
+y operar sobre el inventario por SSH sin otra confirmación interactiva. Indica
+el destino y el alcance de la tarea. La selección del chat se copia al iniciar y
+sirve de referencia. Un nombre de servidor explícito tiene prioridad. Hermes
+vuelve a comprobar la identidad y el rol en cada herramienta y antes de entregar
+el resultado. La auditoría usa el canal `slack` y la acción histórica `codex_ia`,
+sin guardar instrucciones ni respuestas.
+
+Cada instrucción inicia una tarea independiente. El proceso de Slack admite una
+a la vez. El resultado queda en el mensaje directo, como archivo Markdown si
+supera 3900 caracteres. `detener` interrumpe la tarea y conserva los cambios ya
+realizados. `salir` borra la selección de IA sin interrumpir una tarea activa.
+Al reiniciar el bot hay que elegir de nuevo el modelo.
 
 ## Auditoría y procesos
 

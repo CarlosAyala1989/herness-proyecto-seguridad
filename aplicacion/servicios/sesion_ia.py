@@ -1,10 +1,11 @@
-"""Herramientas efímeras de IA: usuario de Telegram, servicios comunes y SSH reutilizado."""
+"""Herramientas efímeras de IA: identidad de mensajería, servicios comunes y SSH reutilizado."""
 
 import asyncio
 import hmac
 import json
 import secrets
 from contextlib import suppress
+from copy import copy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
@@ -25,7 +26,7 @@ from aplicacion.modelos.servidor import Servidor
 from aplicacion.seguridad.autenticacion import comprobar_permiso_usuario
 from aplicacion.servicios.gestor_acciones import listar_acciones_para_usuario
 from aplicacion.servicios.gestor_inventario import listar_servidores
-from aplicacion.servicios.gestor_telegram import GestorTelegram
+from aplicacion.servicios.gestor_mensajeria import GestorMensajeria
 from aplicacion.servicios.tipos_ia import ErrorIALocal
 
 
@@ -65,9 +66,9 @@ class SesionHerramientasIA:
 
     def __init__(
         self,
-        gestor: GestorTelegram,
+        gestor: GestorMensajeria,
         configuracion: Configuracion,
-        acceso: tuple[int, int, str],
+        acceso: tuple[str | int, str | int, str],
         seleccion: SeleccionServidores | None = None,
     ) -> None:
         self.configuracion = configuracion
@@ -76,7 +77,9 @@ class SesionHerramientasIA:
         self._origen = gestor
         self._conexiones: dict[tuple, ConexionCompartida] = {}
         self._semaforo = asyncio.Semaphore(configuracion.max_concurrencia_acciones_multiples)
-        self._gestor = GestorTelegram(gestor._fabrica_sesiones, self._transporte, configuracion)
+        # Conserva la autenticación y auditoría del canal sin cambiar su transporte global.
+        self._gestor = copy(gestor)
+        self._gestor._fabrica_transporte = self._transporte
         self._token = secrets.token_hex(32)
         self._servidor: asyncio.Server | None = None
         self._temporal: TemporaryDirectory | None = None

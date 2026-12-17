@@ -7,8 +7,6 @@ from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from io import BytesIO
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Message, Update
@@ -24,13 +22,9 @@ from telegram.ext import (
 from aplicacion.configuracion import Configuracion
 from aplicacion.errores import ErrorHermes
 from aplicacion.esquemas.acciones import SeleccionServidores
+from aplicacion.servicios.ejecucion_ia import ejecutar_tarea_ia
 from aplicacion.servicios.gestor_telegram import GestorTelegram
 from aplicacion.servicios.ia_local import PROVEEDORES_IA, IALocal
-from aplicacion.servicios.instrucciones_ia import (
-    construir_instrucciones_sistema,
-    preparar_espacio_agente,
-)
-from aplicacion.servicios.sesion_ia import SesionHerramientasIA
 from aplicacion.servicios.tipos_ia import ErrorIALocal, ModeloIA
 
 registrador = logging.getLogger(__name__)
@@ -310,38 +304,9 @@ class InterfazIATelegram:
         *,
         seleccion: SeleccionServidores | None = None,
     ) -> None:
-        estado = "completada"
         try:
-            try:
-                async with SesionHerramientasIA(
-                    self._gestor, self._configuracion, acceso, seleccion
-                ) as herramientas:
-                    with TemporaryDirectory(prefix="hermes-agente-") as temporal:
-                        directorio = Path(temporal)
-                        instrucciones = construir_instrucciones_sistema(
-                            herramientas.archivo, seleccion
-                        )
-                        await asyncio.to_thread(
-                            preparar_espacio_agente, directorio, instrucciones, modelo.proveedor
-                        )
-                        respuesta = await self._ia.ejecutar(
-                            modelo,
-                            esfuerzo,
-                            instruccion,
-                            instrucciones_sistema=instrucciones,
-                            directorio=directorio,
-                        )
-            except ErrorIALocal as error:
-                estado = "error"
-                respuesta = str(error)
-            # Si se revocó el vínculo o el rol durante la tarea, no entrega la respuesta.
-            await self._gestor.registrar_ia(
-                acceso[0],
-                acceso[1],
-                estado,
-                modelo.identificador,
-                esfuerzo,
-                proveedor=modelo.proveedor,
+            respuesta = await ejecutar_tarea_ia(
+                self._gestor, self._ia, acceso, modelo, esfuerzo, instruccion, seleccion
             )
             mensaje = actualizacion.effective_message
             if len(respuesta) <= 3900:
@@ -352,17 +317,6 @@ class InterfazIATelegram:
                     filename=f"respuesta_{modelo.proveedor}.md",
                     caption=f"Respuesta de {PROVEEDORES_IA[modelo.proveedor]}.",
                 )
-        except asyncio.CancelledError:
-            with suppress(Exception):
-                await self._gestor.registrar_ia(
-                    acceso[0],
-                    acceso[1],
-                    "interrumpida",
-                    modelo.identificador,
-                    esfuerzo,
-                    proveedor=modelo.proveedor,
-                )
-            raise
         except ErrorHermes:
             registrador.warning("La autorización de IA fue revocada durante la tarea.")
         except Exception:

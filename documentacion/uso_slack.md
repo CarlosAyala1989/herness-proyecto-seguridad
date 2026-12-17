@@ -137,6 +137,27 @@ Slack entrega descargas autorizadas; las cargas se realizan por la API o
 Telegram. El catálogo completo y las operaciones de despliegue están en
 [la documentación de integración](slack.md).
 
+## Ejecutar IA desde el mensaje directo
+
+En esta instalación ya está habilitada para la cuenta vinculada de Carlos.
+Envía `/hermes ia` y elige **Codex CLI → GPT-6-Luna → low**. Después puedes
+enviar, por ejemplo, `/hermes ia Cuenta los servidores activos sin usar SSH`.
+Cada instrucción debe empezar por `/hermes ia`. La IA puede ejecutar cambios
+sin pedir otra confirmación, así que indica si deseas solo una consulta.
+
+| Comando | Función |
+| --- | --- |
+| `/hermes ia estado` | Ver el modelo y si hay una tarea activa |
+| `/hermes ia modelos` | Volver a elegir proveedor, modelo y esfuerzo |
+| `/hermes ia detener` | Interrumpir la tarea sin deshacer cambios |
+| `/hermes ia salir` | Borrar la selección de IA sin detener la tarea |
+
+Si se reinicia el servicio, vuelve a elegir el modelo. Si Codex no aparece,
+comprueba la sesión del CLI y el acceso a Node.js desde systemd. La instalación
+local incorpora `/VMQEMU/node/bin` al PATH de `hermes-slack.service` mediante
+`hermes-slack.service.d/ia.conf`. Consulta [la configuración de IA](slack.md#ia-en-slack)
+para habilitarla en otro equipo.
+
 ## Resolver problemas
 
 - **Comando desconocido:** comprueba que la app esté instalada en ese espacio
@@ -193,3 +214,11 @@ remoto `root` y equipo `vmi3767520`.
 Estas consultas verificaron el recorrido real Slack → Hermes → VPS → Slack.
 No se validaron mutaciones, transferencias ni botones de confirmación contra
 Slack en esta sesión.
+
+### Prueba de IA con Codex
+
+El 16 de diciembre de 2026 se seleccionó **Codex CLI → GPT-6-Luna → low**
+en el menú de Slack. A las 13:31 de Lima, Hermes respondió «Inventario
+verificado: 3». El recuento coincidió con los registros activos en MariaDB.
+La auditoría de Slack registró el inicio, una herramienta y la finalización
+con éxito. La consulta se limitó al inventario, sin operaciones remotas.

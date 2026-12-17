@@ -36,7 +36,8 @@ Hermes 0.14.1 proporciona:
 - capacidad de CPU/RAM/discos, procesos con identidad de inicio, puertos, servicios fallidos y eventos;
 - CLI `hermes` para IA y operadores, con permisos, confirmaciones y auditoría del backend;
 - sesiones automáticas de IA sobre los VPS guardados por SSH, prompt común y conexiones reutilizadas;
-- modo opcional `/ia` con Codex CLI, Antigravity CLI o Kiro CLI locales,
+- IA opcional en Telegram (`/ia`) y [Slack (`/hermes ia`)](documentacion/slack.md#ia-en-slack)
+  con Codex CLI, Antigravity CLI o Kiro CLI locales,
   modelo/esfuerzo seleccionables según sus capacidades y
   autorización automática de herramientas, exclusiva del propietario administrador;
 - autorización y validación específica por acción;

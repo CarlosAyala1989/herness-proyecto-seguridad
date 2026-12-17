@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from aplicacion.acciones.errores import ErrorEjecucionAccion
 from aplicacion.acciones.registro import obtener_definicion_accion
 from aplicacion.configuracion import Configuracion
-from aplicacion.errores import ErrorServidorInactivo
+from aplicacion.errores import ErrorPermisoDenegado, ErrorServidorInactivo
 from aplicacion.esquemas.acciones import (
     ResultadoAccionMultipleRespuesta,
     ResultadoAccionRespuesta,
@@ -33,10 +33,16 @@ from aplicacion.esquemas.monitoreo import (
     ConfigurarMonitoreoServidor,
 )
 from aplicacion.modelos.acceso import Usuario
-from aplicacion.modelos.enumeraciones import CanalAuditoria, EstadoAlerta, TipoCanalMensajeria
+from aplicacion.modelos.enumeraciones import (
+    CanalAuditoria,
+    EstadoAlerta,
+    ResultadoAuditoria,
+    TipoCanalMensajeria,
+    TipoRecursoAuditoria,
+)
 from aplicacion.seguridad.autenticacion import comprobar_permiso_usuario
 from aplicacion.servicios import gestor_archivos, gestor_despliegues
-from aplicacion.servicios.auditoria import ContextoAuditoria
+from aplicacion.servicios.auditoria import ContextoAuditoria, preparar_registro_auditoria
 from aplicacion.servicios.gestor_acciones import (
     comprobar_permisos_adicionales_accion,
     ejecutar_accion_servidor,
@@ -112,6 +118,45 @@ class GestorMensajeria:
             str(identificador_externo),
             contexto,
         )
+
+    async def registrar_ia(
+        self,
+        identificador_externo: str | int,
+        identificador_evento: str | int,
+        estado: str,
+        modelo: str = "",
+        esfuerzo: str = "",
+        proveedor: str = "codex",
+    ) -> None:
+        """Reautoriza al propietario administrador y audita sin prompts ni respuestas."""
+        contexto = self.crear_contexto(identificador_externo, identificador_evento)
+        async with self._fabrica_sesiones() as sesion:
+            usuario = await self._autenticar(sesion, identificador_externo, contexto)
+            # Telegram ya comprueba al propietario y sus delegados en _autenticar.
+            autorizado = any(rol.nombre == "administrador" for rol in usuario.roles) and (
+                self._tipo_canal != TipoCanalMensajeria.SLACK
+                or identificador_externo == self._configuracion.id_propietario_slack
+            )
+            preparar_registro_auditoria(
+                sesion,
+                usuario=usuario,
+                accion="codex_ia",
+                tipo_recurso=TipoRecursoAuditoria.APLICACION,
+                resultado=(
+                    (ResultadoAuditoria.ERROR if estado == "error" else ResultadoAuditoria.EXITO)
+                    if autorizado
+                    else ResultadoAuditoria.DENEGADO
+                ),
+                detalle=(
+                    f"Estado={estado[:30]}; proveedor={proveedor[:20]}; modelo={modelo[:100]}; esfuerzo={esfuerzo[:20]}."
+                    if autorizado
+                    else "IA requiere una identidad autorizada y el rol administrador."
+                ),
+                contexto=contexto,
+            )
+            await sesion.commit()
+            if not autorizado:
+                raise ErrorPermisoDenegado("administrador_ia")
 
     async def comprobar_acceso(
         self,

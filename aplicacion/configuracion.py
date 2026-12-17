@@ -69,6 +69,9 @@ class Configuracion(BaseSettings):
     tiempo_limite_ia_segundos: int = Field(default=1800, ge=10, le=86400)
 
     slack_habilitado: bool = False
+    id_propietario_slack: str = Field(
+        default="", pattern=r"^(?:[A-Z][A-Z0-9]{1,31}:[A-Z][A-Z0-9]{1,31})?$"
+    )
     token_bot_slack: SecretStr | None = None
     token_aplicacion_slack: SecretStr | None = None
     tiempo_confirmacion_slack_segundos: int = Field(default=60, ge=30, le=300)

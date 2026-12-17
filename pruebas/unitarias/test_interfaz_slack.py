@@ -43,6 +43,7 @@ def _configuracion() -> Configuracion:
     token_bot = "xoxb-12345678901234567890"
     token_aplicacion = "xapp-12345678901234567890"
     return Configuracion(
+        _env_file=None,
         nombre_base_datos="hermes_pruebas",
         usuario_base_datos="usuario_pruebas",
         contrasena_base_datos="contrasena_pruebas",
@@ -522,6 +523,7 @@ async def test_slack_bloqueo_usuario_exige_confirmacion_y_no_eleva_protegidos(
 def test_configuracion_slack_exige_tokens_y_los_protege() -> None:
     with pytest.raises(ValidationError):
         Configuracion(
+            _env_file=None,
             nombre_base_datos="hermes_pruebas",
             usuario_base_datos="usuario_pruebas",
             contrasena_base_datos="contrasena_pruebas",
@@ -538,7 +540,7 @@ def test_construye_bolt_asincrono_sin_abrir_la_red() -> None:
 
     aplicacion = crear_aplicacion_slack(_configuracion(), gestor)
 
-    assert len(aplicacion._async_listeners) == 3
+    assert len(aplicacion._async_listeners) == 4
 
 
 async def test_slack_expone_puertos_y_confirmacion_de_proceso(interfaz):

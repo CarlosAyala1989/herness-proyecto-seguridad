@@ -2,13 +2,14 @@
 
 import asyncio
 import logging
+import signal
 
 from slack_bolt.adapter.socket_mode.async_handler import AsyncSocketModeHandler
 
 from aplicacion.base_datos import crear_fabrica_sesiones, crear_motor_base_datos
 from aplicacion.conexiones.transporte_ssh import crear_transporte_ssh
 from aplicacion.configuracion import obtener_configuracion
-from aplicacion.interfaces.slack.bot import crear_aplicacion_slack
+from aplicacion.interfaces.slack.bot import InterfazSlack
 from aplicacion.registro_logs import configurar_logs
 from aplicacion.servicios.gestor_slack import GestorSlack
 
@@ -32,15 +33,23 @@ async def ejecutar() -> int:
         return crear_transporte_ssh(servidor, configuracion)
 
     gestor = GestorSlack(fabrica_sesiones, fabrica_transporte, configuracion)
-    aplicacion = crear_aplicacion_slack(configuracion, gestor)
+    interfaz = InterfazSlack(gestor, configuracion)
+    aplicacion = interfaz.crear_aplicacion()
     manejador = AsyncSocketModeHandler(
         aplicacion,
         configuracion.token_aplicacion_slack.get_secret_value(),
     )
+    detener = asyncio.Event()
+    bucle = asyncio.get_running_loop()
+    bucle.add_signal_handler(signal.SIGTERM, detener.set)
     try:
+        await manejador.connect_async()
         registrador.info("Interfaz Slack iniciada mediante Socket Mode privado.")
-        await manejador.start_async()
+        await detener.wait()
     finally:
+        bucle.remove_signal_handler(signal.SIGTERM)
+        await manejador.close_async()
+        await interfaz.cerrar()
         await motor.dispose()
         registrador.info("Interfaz Slack detenida y conexiones liberadas.")
     return 0

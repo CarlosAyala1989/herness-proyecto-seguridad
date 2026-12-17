@@ -1,6 +1,6 @@
-# CLI de IA locales desde Telegram
+# CLI de IA locales desde Telegram y Slack
 
-`/ia` permite elegir Codex CLI, Antigravity CLI (`agy`) o Kiro CLI,
+`/ia` en Telegram y `/hermes ia` en Slack permiten elegir Codex CLI, Antigravity CLI (`agy`) o Kiro CLI,
 instalados en la misma máquina del bot, para administrar los servidores guardados por SSH. Cada CLI conserva su propia sesión,
 cuota y catálogo. No hace falta instalar los tres para utilizar uno. Las
 instrucciones se procesan con el proveedor y la cuenta del CLI elegido;
@@ -8,7 +8,7 @@ requieren conexión y cuota disponible en esa cuenta.
 
 ## Preparación
 
-Como el mismo usuario que ejecuta `hermes-telegram`, verifica los CLI que quieras usar:
+Verifica los CLI con el usuario que ejecuta `hermes-telegram` o `hermes-slack`.
 
 ```bash
 command -v codex
@@ -82,7 +82,14 @@ Referencias oficiales: [Codex CLI](https://developers.openai.com/codex/cli/refer
 [Kiro headless](https://kiro.dev/docs/cli/headless/) y
 [esfuerzo en Kiro](https://kiro.dev/docs/models/effort/).
 
-## Uso
+## Uso en Slack
+
+Configura [el propietario de IA en Slack](slack.md#ia-en-slack) y usa
+`/hermes ia` por mensaje directo. Elige las opciones en los menús y antepone
+`/hermes ia` a cada instrucción. Los subcomandos `estado`, `modelos`, `detener`
+y `salir` se usan con ese mismo prefijo.
+
+## Uso en Telegram
 
 1. `/ia`: elige Codex CLI, Antigravity CLI o Kiro CLI.
 2. Pulsa un modelo y después un esfuerzo admitido, si es configurable.
@@ -98,7 +105,7 @@ Ejemplo después de elegir CLI, modelo y, cuando corresponda, esfuerzo:
 /ia Consulta la versión del sistema y el espacio libre sin cambiar archivos.
 ```
 
-Solo se admite una tarea a la vez, aunque cambies de CLI. Cada instrucción
+Cada proceso admite una tarea a la vez, aunque cambies de CLI. Cada instrucción
 comienza una ejecución independiente sin historial persistido por Hermes.
 Los CLI pueden guardar sus propias sesiones; Hermes no las reanuda. La
 selección se pierde al reiniciar el bot. Las respuestas de más de 3900
@@ -122,8 +129,8 @@ el destino, pero un servidor nombrado expresamente puede ser distinto. Los scrip
 SSH avanzados usan los permisos de la cuenta remota y no están confinados a raíces SFTP. Detenerlas o alcanzar el plazo no deshace cambios; procesos
 desacoplados o trabajos ya enviados pueden continuar fuera del grupo terminado.
 
-Cada interacción exige chat privado, propietario único, vínculo activo, cuenta
-activa y rol administrador. Se vuelve a comprobar la autorización antes de
+Cada interacción exige chat privado, identidad autorizada en el canal, vínculo activo,
+cuenta activa y rol administrador. Se vuelve a comprobar la autorización antes de
 entregar el resultado. Inicio, final, error e interrupción quedan auditados
 con CLI, modelo y esfuerzo, sin guardar prompts ni respuestas. Por compatibilidad,
 la acción de auditoría mantiene el nombre histórico `codex_ia`.
@@ -135,8 +142,8 @@ el acceso al sistema sigue permitiéndole leer los archivos accesibles para esa 
 
 ## Administración de los servidores guardados por SSH
 
-`/ia` abre automáticamente una sesión local de herramientas ligada al propietario
-administrador de Telegram. Cada petición vuelve a comprobar el vínculo, la cuenta,
+`/ia` y `/hermes ia` abren una sesión local de herramientas ligada a la identidad
+administrativa del canal de origen. Cada petición vuelve a comprobar el vínculo, la cuenta,
 el rol y los permisos. No requiere `configurar-cliente` ni iniciar el proceso HTTP.
 Hermes usa las claves y la verificación de host del inventario; el agente no recibe
 credenciales SSH. La selección del chat orienta referencias como «este servidor»;

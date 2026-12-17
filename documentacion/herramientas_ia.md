@@ -68,7 +68,7 @@ Windows utiliza PowerShell y las herramientas CIM, NetTCPIP y Get-WinEvent.
 Los permisos de la cuenta SSH siguen determinando qué recursos puede consultar
 o modificar. Las acciones anteriores mantienen sus herramientas originales.
 
-## Sesión automática para `/ia`
+## Sesión automática para `/ia` y `/hermes ia`
 
 El bot crea una capacidad privada por tarea, ligada al propietario administrador,
 y sirve las herramientas por un socket Unix local. El agente recibe la invocación
@@ -121,8 +121,8 @@ ubicación se selecciona con `--configuracion /ruta/absoluta/cliente.json`, ante
 del subcomando.
 
 `HERMES_ARCHIVO_CLIENTE_IA` permite elegir ese archivo cuando se usa IALocal
-como cliente externo. El modo `/ia` de Telegram utiliza su propia capacidad
-efímera y conserva el uso manual aunque no exista el archivo HTTP.
+como cliente externo. Telegram y [Slack](slack.md#ia-en-slack) crean una sesión
+efímera por tarea de IA y funcionan sin este archivo HTTP.
 
 ## Descubrir y ejecutar herramientas
 
